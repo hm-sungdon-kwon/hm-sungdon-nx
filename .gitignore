@@ -1,0 +1,6 @@
+node_modules/
+pixio-video-player/dist-html/
+pixio-video-player/src-tauri/target/
+pixio-video-player/src-tauri/gen/
+pixio-video-player/src-tauri/binaries/ffmpeg-*
+pixio-video-player/*.log

@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Pixio Video Player</title>
+<style>
+:root{
+  --bg:#14161a; --panel:#1c1f25; --panel2:#242830; --line:#2d323b; --line2:#3b414c;
+  --text:#e9ebee; --muted:#98a0ab; --dim:#6b7280; --accent:#e3a72f; --accent-h:#f0b741; --accent-ink:#1a1200; --danger:#ef5a5a; --ok:#3fbf7f;
+  --font:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR","PingFang SC","Microsoft YaHei","Hiragino Sans","Yu Gothic UI","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;width:100%;height:100%;background:#000;color:var(--text);overflow:hidden;font-family:var(--font);font-size:14px;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line2);border-radius:6px;height:30px;padding:0 8px;cursor:pointer;color-scheme:dark}
+select option{background:#1c1f25;color:#e9ebee}
+h2,h3,h4,p{margin:0}
+a{color:var(--accent)}
+.ic{width:1em;height:1em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.view{position:absolute;inset:0;display:none}
+.view.active{display:flex}
+.pos-0{grid-area:a}.pos-1{grid-area:b}.pos-2{grid-area:c}.pos-3{grid-area:d}.pos-4{grid-area:e}.pos-5{grid-area:f}
+.mini{display:grid;gap:3px;width:64px;height:40px;flex:none}
+.mini span{background:var(--line2);border-radius:2px}
+
+/* ===== Setup ===== */
+#view-setup{background:var(--bg);flex-direction:row}
+.side{display:flex;flex-direction:column;flex:none;width:300px;height:100%;overflow-y:auto;background:var(--panel);border-right:1px solid var(--line)}
+.side-head{display:flex;align-items:center;justify-content:space-between;padding:20px 20px 12px}
+.side-head h2{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.ver{font-size:11px;color:var(--dim)}
+.sect{padding:12px 20px 18px;border-top:1px solid var(--line)}
+.sect h3{margin-bottom:10px;font-size:12px;font-weight:600;color:var(--muted)}
+.lo-list{display:flex;flex-direction:column;gap:4px}
+.lo-btn{display:flex;align-items:center;gap:12px;padding:6px 8px;border-radius:8px;text-align:left;transition:background .15s}
+.lo-btn:hover{background:var(--panel2)}
+.lo-btn.on{background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line2)}
+.lo-btn.on .mini span{background:var(--accent)}
+.lo-btn .lbl{font-size:13px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;font-size:13px;cursor:pointer}
+.opt .lbl{flex:1}
+.switch{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:38px;height:22px;margin:0;border-radius:11px;background:var(--line2);cursor:pointer;transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
+.switch:checked{background:var(--accent)}
+.switch:checked::after{transform:translateX(16px)}
+.sub-opt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 0 2px 14px;font-size:12px;color:var(--muted)}
+.lang-row{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.lang-btn{height:30px;border:1px solid var(--line2);border-radius:6px;font-size:12px;color:var(--muted)}
+.lang-btn.on{border-color:var(--accent);color:var(--text);background:var(--panel2)}
+.vol-line{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
+.vol-line .vol-slider{flex:1;width:auto}
+.sub{font-size:12px;color:var(--muted);margin-bottom:10px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;transition:background .15s}
+.btn:hover{background:#2b3039}
+.btn-sm{height:28px;padding:0 10px;font-size:12px;font-weight:500}
+.btn-primary{height:42px;padding:0 26px;background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-size:14px}
+.btn-primary:hover{background:var(--accent-h)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-primary:disabled:hover{background:var(--accent)}
+.btn-ghost{background:none;border-color:transparent;color:var(--muted)}
+.btn-ghost:hover{background:var(--panel2);color:var(--text)}
+
+.chips{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.chip{display:flex;align-items:center;gap:8px;height:32px;padding:0 4px 0 10px;background:var(--bg);border:1px solid var(--line);border-radius:6px;font-size:12px}
+.chip b{color:var(--accent);font-weight:600}
+.name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x-btn{display:flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;border-radius:6px;color:var(--dim);font-size:14px}
+.x-btn:hover{color:var(--danger);background:rgba(239,90,90,.12)}
+
+.main{display:flex;flex:1;flex-direction:column;min-width:0;height:100%}
+.banner{display:flex;align-items:center;gap:12px;flex:none;padding:10px 28px;background:#22231c;border-bottom:1px solid #3a3620;font-size:13px}
+.banner .sp{flex:1}
+.main-body{flex:1;overflow-y:auto;padding:24px 28px}
+.zones{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));gap:18px;max-width:1500px}
+.zone{display:flex;flex-direction:column;height:420px;background:var(--panel);border:1px solid var(--line);border-radius:10px;transition:border-color .2s,background .2s}
+.zone.over{border-color:var(--accent);background:#23231c}
+.zone-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px 10px}
+.zone-head h3{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;min-width:0}
+.zone-head .num{display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;border-radius:5px;background:var(--panel2);font-size:12px;color:var(--muted)}
+.zone-head .meta{font-size:12px;font-weight:400;color:var(--muted);white-space:nowrap}
+.zone-tools{display:flex;gap:2px;flex:none}
+.icon-btn{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;color:var(--muted);font-size:15px}
+.icon-btn:hover{background:var(--panel2);color:var(--text)}
+.icon-btn:disabled{opacity:.35;cursor:default}
+.drop{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:10px;margin:0 14px 14px;border:1.5px dashed var(--line2);border-radius:8px;font-size:13px;color:var(--dim);text-align:center;cursor:pointer}
+.drop:hover{border-color:var(--muted);color:var(--muted)}
+.drop .ic{font-size:36px;stroke-width:1.5}
+.plist{display:flex;flex:1;flex-direction:column;gap:3px;margin:0 14px 14px;padding:6px;overflow-y:auto;list-style:none;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.add-more{display:flex;flex:none;align-items:center;justify-content:center;gap:6px;height:32px;margin-bottom:3px;border:1px dashed var(--line2);border-radius:6px;font-size:12px;color:var(--muted);cursor:pointer}
+.add-more:hover{border-color:var(--accent);color:var(--accent)}
+.item{display:flex;flex:none;align-items:center;gap:8px;height:48px;padding:0 4px 0 6px;background:var(--panel);border-radius:6px;font-size:13px;cursor:grab}
+.item:hover{background:var(--panel2)}
+.item:active{cursor:grabbing}
+.item .no{flex:none;width:20px;font-size:12px;color:var(--dim);text-align:right}
+.item .thumb{flex:none;width:64px;height:36px;border-radius:4px;background:#000 center/cover no-repeat}
+.item .txt{display:flex;flex:1;flex-direction:column;min-width:0;gap:2px}
+.item .dur{font-size:11px;color:var(--muted)}
+.item .grip{color:var(--dim)}
+.item.dragging{opacity:.5;outline:1px dashed var(--accent)}
+.item.bad .name{color:var(--danger);text-decoration:line-through}
+.tag{flex:none;padding:3px 8px;border-radius:4px;font-size:11px;color:var(--muted);border:1px solid var(--line2);background:none;white-space:nowrap}
+.item.bad .tag{color:var(--danger);border-color:rgba(239,90,90,.5);cursor:pointer}
+.item.bad .tag:hover{background:rgba(239,90,90,.12)}
+
+.actionbar{display:flex;flex:none;align-items:center;justify-content:space-between;gap:16px;padding:14px 28px;background:var(--panel);border-top:1px solid var(--line)}
+.status{font-size:13px;color:var(--muted)}
+.status .warn{color:var(--danger)}
+
+@media (max-width:900px){
+  #view-setup{flex-direction:column}
+  .side{width:100%;height:auto;max-height:45%;border-right:0;border-bottom:1px solid var(--line)}
+  .zones{grid-template-columns:1fr!important}
+}
+
+/* ===== Player ===== */
+#view-player{background:#000}
+#view-player:not(.ui-on),#view-player:not(.ui-on) *{cursor:none}
+#player-grid{position:absolute;inset:0;display:grid;gap:0;background:#000}
+#player-grid.solo .screen{display:none}
+#player-grid.solo .screen.is-max{display:block;grid-area:1/1/-1/-1}
+.screen{position:relative;min-width:0;min-height:0;overflow:hidden;background:#000}
+.screen.drag-src{opacity:.5}
+.screen.drop-target,.screen.over{box-shadow:inset 0 0 0 4px var(--accent)}
+.screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:var(--op,center);opacity:0;pointer-events:none;background:#000}
+#player-grid.fill video{object-fit:cover}
+video::-webkit-media-controls{display:none!important}
+.ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.ph .btn{pointer-events:auto}
+
+.overlay{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px;opacity:0;pointer-events:none;transition:opacity .3s}
+.ui-on .overlay{opacity:1}
+.ui-on .overlay .ctrl{pointer-events:auto}
+.ov-group{display:flex;align-items:center;gap:8px}
+.glass{background:rgba(10,11,14,.72);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(10px);color:#fff}
+.round{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;font-size:18px;transition:background .15s}
+.round:hover{background:rgba(30,32,38,.9)}
+.round.on{color:var(--accent);border-color:rgba(227,167,47,.5)}
+.pill{display:flex;align-items:center;gap:10px;height:44px;padding:0 8px 0 14px;border-radius:22px;font-size:12px;color:#d1d5db}
+.pill .pill-label{color:#fff}
+.pill select{height:30px;min-width:76px;padding:0 8px;background:#1c1f25;border-color:rgba(255,255,255,.25);color:#fff;font-weight:600}
+.pill-label{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:760px){.pill-label{display:none}}
+.mini-btn{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;font-size:16px;transition:background .15s}
+.mini-btn:hover{background:rgba(255,255,255,.12)}
+.mini-btn.on{color:var(--accent)}
+.is-muted{color:var(--danger)}
+
+.pop{position:absolute;top:70px;z-index:30;min-width:220px;padding:8px;border-radius:12px;opacity:0;pointer-events:none;transform:translateY(-6px);transition:opacity .15s,transform .15s}
+.pop.open{opacity:1;pointer-events:auto;transform:none}
+#pop-layout{left:76px;max-height:calc(100% - 90px);overflow-y:auto}
+#pop-layout .lo-btn{color:#fff}
+#pop-layout .lo-btn:hover{background:rgba(255,255,255,.08)}
+#pop-layout .lo-btn.on{background:rgba(255,255,255,.1);box-shadow:none}
+#pop-help{right:20px;width:380px;padding:16px 18px}
+#pop-help h3{margin-bottom:10px;font-size:14px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:12px;color:#d1d5db}
+.keys kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:4px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);font:inherit;font-size:11px;text-align:center}
+.keys .m{grid-column:1/-1;margin-top:6px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12);color:var(--muted)}
+
+.drawer{position:absolute;top:0;right:0;bottom:0;z-index:25;width:340px;max-width:90%;padding:18px;overflow-y:auto;transform:translateX(100%);transition:transform .25s;border-left:1px solid rgba(255,255,255,.12)}
+.drawer.open{transform:none}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.drawer-head h3{font-size:14px}
+.dl-screen{margin-bottom:16px}
+.dl-screen h4{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:12px;color:var(--muted)}
+.dl-screen h4 .sp{flex:1}
+.dl-screen h4 .mini-btn{width:26px;height:26px;font-size:14px;color:#d1d5db}
+.dl-item{display:flex;align-items:center;gap:8px;width:100%;height:40px;padding:0 8px;border-radius:6px;font-size:12px;color:#d1d5db;text-align:left}
+.dl-item:hover{background:rgba(255,255,255,.08)}
+.dl-item.now{background:rgba(227,167,47,.15);color:#fff}
+.dl-item.now .no{color:var(--accent)}
+.dl-item .no{width:18px;flex:none;color:var(--dim);text-align:right}
+.dl-item .thumb{flex:none;width:48px;height:27px;border-radius:3px;background:#000 center/cover no-repeat}
+.dl-item .dur{color:var(--dim)}
+
+.notice{position:absolute;left:50%;top:50%;z-index:6;max-width:80%;padding:10px 16px;transform:translate(-50%,-50%);background:rgba(0,0,0,.78);border:1px solid rgba(255,255,255,.18);border-radius:8px;font-size:13px;line-height:1.5;color:#fff;text-align:center;overflow-wrap:anywhere;opacity:0;pointer-events:none;transition:opacity .3s}
+.notice.show{opacity:1;pointer-events:auto}
+.notice button{margin-left:8px;color:var(--accent);text-decoration:underline}
+.toast{position:absolute;left:50%;top:84px;z-index:40;display:flex;align-items:center;gap:12px;padding:8px 16px;transform:translateX(-50%);border-radius:20px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap}
+.toast.show{opacity:1;pointer-events:auto}
+.toast button{color:var(--accent);font-weight:600}
+#setup-toast{top:auto;bottom:84px}
+
+.video-ui{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:12px 14px 10px;opacity:0;pointer-events:none;transition:opacity .3s;background:linear-gradient(to top,rgba(0,0,0,.85),rgba(0,0,0,.35) 60%,transparent)}
+.ui-on .video-ui{opacity:1;pointer-events:auto}
+.vtitle{margin-bottom:6px;font-size:12px;color:#d1d5db;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px #000}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.vgrp{display:flex;align-items:center;gap:2px}
+.vbox{display:flex;align-items:center;gap:6px;height:30px;padding:0 8px 0 2px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.1);border-radius:15px}
+.vbox .mini-btn{width:26px;height:26px;font-size:15px}
+.vbox .vol-slider{width:64px}
+.time{font:600 13px/1 Consolas,ui-monospace,monospace;letter-spacing:.04em;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000;cursor:pointer}
+.bar{position:relative;height:14px;cursor:pointer}
+.bar::before{content:"";position:absolute;left:0;right:0;top:5px;height:4px;border-radius:2px;background:rgba(255,255,255,.22)}
+.bar i{position:absolute;left:0;top:5px;height:4px;width:100%;border-radius:2px;background:var(--accent);transform:scaleX(0);transform-origin:left;will-change:transform}
+.bar:hover::before,.bar:hover i{top:4px;height:6px}
+.bar .tip{position:absolute;bottom:16px;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.8);font:11px Consolas,ui-monospace,monospace;color:#fff;transform:translateX(-50%);opacity:0;pointer-events:none}
+.bar:hover .tip{opacity:1}
+@media (max-width:1100px){.vbox .vol-slider{display:none}.vtitle{display:none}}
+
+.vol-slider{-webkit-appearance:none;appearance:none;width:88px;height:4px;margin:0;border-radius:2px;background:rgba(255,255,255,.25);outline:none;cursor:pointer}
+.vol-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 4px rgba(0,0,0,.6)}
+.vol-slider::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#fff}
+
+/* ===== Modal (codec guidance) ===== */
+.modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .15s}
+.modal.open{opacity:1;pointer-events:auto}
+.modal-box{width:520px;max-width:92%;max-height:90%;overflow-y:auto;padding:22px 24px;background:var(--panel);border:1px solid var(--line2);border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.6);cursor:default}
+.modal-box h3{display:flex;align-items:center;gap:10px;margin-bottom:6px;font-size:16px}
+.modal-box h3 .ic{color:var(--danger);font-size:20px}
+.modal-file{margin-bottom:14px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin-bottom:14px;padding:12px 14px;background:var(--bg);border-radius:8px;font-size:13px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+.kv dd.bad{color:var(--danger)}
+.kv dd.good{color:var(--ok)}
+.modal-msg{margin-bottom:16px;font-size:13px;line-height:1.6;color:#d1d5db}
+.modal-actions{display:flex;flex-wrap:wrap;gap:8px}
+.modal-actions .sp{flex:1}
+.prog{height:6px;margin:12px 0 4px;border-radius:3px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.prog-txt{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 4v16M20 4l-12 8 12 8z" fill="currentColor"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M18 4v16M4 4l12 8-12 8z" fill="currentColor"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/></symbol>
+  <symbol id="i-vol-high" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6"/><path d="M19.5 6a8 8 0 0 1 0 12"/></symbol>
+  <symbol id="i-vol-low" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6"/></symbol>
+  <symbol id="i-vol-off" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9.5l5 5M22 9.5l-5 5"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-compress" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
+  <symbol id="i-max" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M14 9h3v3M10 15H7v-3"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-gather" viewBox="0 0 24 24"><path d="M3 12h7M14 12h7"/><path d="M7 8l3 4-3 4M17 8l-3 4 3 4"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 10l4-3 4 3M8 14l4 3 4-3"/></symbol>
+  <symbol id="i-headphone" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="7" rx="1"/><rect x="17" y="13" width="4" height="7" rx="1"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v11H3z"/><path d="M9 20v-6h6v6"/></symbol>
+  <symbol id="i-convert" viewBox="0 0 24 24"><path d="M4 7h11l-3-3M20 17H9l3 3"/><path d="M4 7v4M20 17v-4"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/><path d="M12 7v5l3 3"/></symbol>
+</svg>
+
+<!-- ===== SETUP ===== -->
+<section id="view-setup" class="view active">
+  <aside class="side">
+    <div class="side-head"><h2 data-i18n="app.title"></h2><span class="ver" id="ver"></span></div>
+
+    <div class="sect">
+      <h3 data-i18n="layout.title"></h3>
+      <div id="lo-list" class="lo-list"></div>
+    </div>
+
+    <div class="sect">
+      <h3 data-i18n="opt.title"></h3>
+      <label class="opt"><span class="lbl" data-i18n="opt.loop"></span><input type="checkbox" id="opt-loop" class="switch" checked></label>
+      <label class="opt"><span class="lbl" data-i18n="opt.shuffle"></span><input type="checkbox" id="opt-shuffle" class="switch"></label>
+      <label class="opt"><span class="lbl" data-i18n="opt.crossfade"></span><input type="checkbox" id="opt-crossfade" class="switch"></label>
+      <div class="sub-opt"><span data-i18n="opt.fadeLen"></span>
+        <select id="opt-fade-sec"><option value="1">1s</option><option value="2" selected>2s</option><option value="3">3s</option><option value="5">5s</option></select></div>
+      <label class="opt"><span class="lbl" data-i18n="opt.fill"></span><input type="checkbox" id="opt-fill" class="switch"></label>
+      <label class="opt"><span class="lbl" data-i18n="opt.gather"></span><input type="checkbox" id="opt-gather" class="switch"></label>
+      <label class="opt"><span class="lbl" data-i18n="opt.mute"></span><input type="checkbox" id="opt-mute-videos" class="switch"></label>
+      <label class="opt"><span class="lbl" data-i18n="opt.fs"></span><input type="checkbox" id="opt-fs" class="switch" checked></label>
+    </div>
+
+    <div class="sect app-only" hidden>
+      <h3 data-i18n="app.title2"></h3>
+      <label class="opt"><span class="lbl" data-i18n="opt.openPlay"></span><input type="checkbox" id="opt-open-play" class="switch" checked></label>
+      <label class="opt"><span class="lbl" data-i18n="opt.autoStart"></span><input type="checkbox" id="opt-autostart" class="switch"></label>
+      <p class="sub" style="margin:4px 0 0" data-i18n="opt.autoStartSub"></p>
+    </div>
+
+    <div class="sect">
+      <h3 data-i18n="bgm.title"></h3>
+      <p class="sub" data-i18n="bgm.sub"></p>
+      <div class="vol-line"><svg class="ic"><use href="#i-vol-high"/></svg><input type="range" id="setup-bgm-vol" class="vol-slider" min="0" max="100" value="70"></div>
+      <input type="file" id="bgm-input" multiple accept="audio/*" hidden>
+      <button id="btn-bgm-add" class="btn btn-sm" style="width:100%;margin-top:10px"><svg class="ic"><use href="#i-plus"/></svg><span data-i18n="bgm.add"></span></button>
+      <div id="bgm-list" class="chips" hidden></div>
+    </div>
+
+    <div class="sect">
+      <h3 data-i18n="lang.title"></h3>
+      <div id="lang-row" class="lang-row"></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div id="banner" class="banner" hidden>
+      <svg class="ic"><use href="#i-history"/></svg><span id="banner-text"></span><span class="sp"></span>
+      <button id="btn-restore" class="btn btn-sm" data-i18n="session.restore"></button>
+      <button id="btn-restore-no" class="btn btn-sm btn-ghost" data-i18n="session.dismiss"></button>
+    </div>
+    <div class="main-body"><div id="setup-zones" class="zones"></div></div>
+    <div class="actionbar">
+      <span id="setup-status" class="status"></span>
+      <button id="btn-start" class="btn btn-primary" disabled><svg class="ic"><use href="#i-play"/></svg><span data-i18n="btn.start"></span></button>
+    </div>
+    <div id="setup-toast" class="toast glass"><span></span><button hidden></button></div>
+  </div>
+</section>
+
+<!-- ===== PLAYER ===== -->
+<section id="view-player" class="view">
+  <div id="player-grid"></div>
+
+  <div class="overlay">
+    <div class="ov-group">
+      <button id="btn-back" class="round glass ctrl" data-tip="btn.back"><svg class="ic"><use href="#i-back"/></svg></button>
+      <button id="btn-layout" class="round glass ctrl" data-tip="player.layout"><svg class="ic"><use href="#i-grid"/></svg></button>
+      <button id="btn-playall" class="round glass ctrl" data-tip="player.pauseAll"><svg class="ic"><use href="#i-pause"/></svg></button>
+      <button id="btn-restart" class="round glass ctrl" data-tip="player.restart"><svg class="ic"><use href="#i-restart"/></svg></button>
+      <button id="btn-gather" class="round glass ctrl" data-tip="player.gather"><svg class="ic"><use href="#i-gather"/></svg></button>
+      <div class="pill glass ctrl" data-tip="player.speed">
+        <span class="pill-label" data-i18n="player.speed"></span>
+        <select id="speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+      </div>
+    </div>
+    <div class="ov-group">
+      <div class="pill glass ctrl" data-tip="player.videos">
+        <button id="btn-master-mute" class="mini-btn"><svg class="ic"><use href="#i-vol-high"/></svg></button>
+        <span class="pill-label" data-i18n="player.videos"></span>
+        <input type="range" id="master-vol" class="vol-slider" min="0" max="100" value="100">
+      </div>
+      <div id="player-bgm" class="pill glass ctrl" data-tip="player.bgm" hidden>
+        <button id="btn-bgm-mute" class="mini-btn"><svg class="ic"><use href="#i-music"/></svg></button>
+        <span id="player-bgm-title" class="pill-label">BGM</span>
+        <input type="range" id="player-bgm-vol" class="vol-slider" min="0" max="100" value="70">
+      </div>
+      <button id="btn-drawer" class="round glass ctrl" data-tip="player.playlist"><svg class="ic"><use href="#i-list"/></svg></button>
+      <button id="btn-help" class="round glass ctrl" data-tip="player.help"><svg class="ic"><use href="#i-help"/></svg></button>
+      <button id="btn-fs" class="round glass ctrl" data-tip="player.fs"><svg class="ic"><use href="#i-expand"/></svg></button>
+    </div>
+  </div>
+
+  <div id="pop-layout" class="pop glass ctrl"></div>
+  <div id="pop-help" class="pop glass ctrl">
+    <h3 data-i18n="help.title"></h3>
+    <div id="keys" class="keys"></div>
+  </div>
+  <aside id="drawer" class="drawer glass ctrl">
+    <div class="drawer-head"><h3 data-i18n="player.playlist"></h3><button class="mini-btn" id="btn-drawer-close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div id="drawer-body"></div>
+    <input type="file" id="drawer-input" multiple accept="video/*" hidden>
+  </aside>
+  <div id="toast" class="toast glass"><span></span></div>
+</section>
+
+<!-- ===== CODEC MODAL ===== -->
+<div id="modal" class="modal">
+  <div class="modal-box" role="dialog" aria-modal="true">
+    <h3><svg class="ic"><use href="#i-alert"/></svg><span id="m-title"></span></h3>
+    <p id="m-file" class="modal-file"></p>
+    <dl class="kv">
+      <dt data-i18n="codec.container"></dt><dd id="m-container"></dd>
+      <dt data-i18n="codec.video"></dt><dd id="m-video"></dd>
+      <dt data-i18n="codec.audio"></dt><dd id="m-audio"></dd>
+    </dl>
+    <p id="m-msg" class="modal-msg"></p>
+    <div id="m-prog" hidden><div class="prog"><i></i></div><p class="prog-txt"></p></div>
+    <div class="modal-actions">
+      <button id="m-store" class="btn btn-primary" style="height:36px;font-size:13px" hidden><svg class="ic"><use href="#i-store"/></svg><span></span></button>
+      <button id="m-convert" class="btn" hidden><svg class="ic"><use href="#i-convert"/></svg><span data-i18n="codec.convert"></span></button>
+      <button id="m-handbrake" class="btn" hidden><span data-i18n="codec.handbrake"></span></button>
+      <span class="sp"></span>
+      <button id="m-recheck" class="btn btn-ghost" hidden data-i18n="codec.recheck"></button>
+      <button id="m-close" class="btn btn-ghost" data-i18n="codec.close"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const APP_VERSION = '2.0.0';
+
+/* ===================== i18n ===================== */
+const I18N = {
+  ko: {
+    'app.title':'Pixio Video Player','app.title2':'앱 동작','layout.title':'화면 분할','opt.title':'재생 옵션','lang.title':'언어',
+    'l1':'1화면','l2h':'2화면 (좌우)','l2v':'2화면 (상하)','l3h':'3화면 (좌우)','l3t':'3화면 (위 1)','l3b':'3화면 (아래 1)','l3l':'3화면 (왼쪽 1)','l4h':'4화면 (좌우)','l4':'4화면 (2×2)','l6':'6화면 (3×2)',
+    'opt.loop':'반복 재생','opt.shuffle':'무작위 순서','opt.crossfade':'크로스페이드 전환','opt.fadeLen':'전환 시간','opt.fill':'화면 꽉 채우기','opt.gather':'영상 가운데로 붙이기','opt.mute':'영상 소리 끄기','opt.fs':'시작할 때 전체화면',
+    'opt.openPlay':'영상 파일을 열면 바로 재생','opt.autoStart':'앱 실행 시 지난 목록 자동 재생','opt.autoStartSub':'매장·전시 PC처럼 켜자마자 재생해야 할 때 켭니다',
+    'bgm.title':'배경음악','bgm.sub':'영상과 함께 반복 재생됩니다','bgm.add':'음악 파일 추가',
+    'zone.title':'화면 {n}','zone.drop':'영상을 끌어다 놓거나 클릭해서 선택하세요','zone.add':'영상 추가','zone.clear':'모두 비우기','zone.sort':'이름순 정렬','zone.remove':'삭제','zone.meta':'{n}개 · {t}','zone.cleared':'화면 {n} 목록을 비웠습니다','undo':'실행 취소',
+    'status.ready':'{a} / {b} 화면 준비됨','status.empty':'화면에 영상을 추가하면 재생을 시작할 수 있습니다','status.bad':'{n}개 파일은 재생할 수 없어 건너뜁니다 (빨간 표시를 클릭하면 해결 방법이 나옵니다)',
+    'probe.checking':'확인 중','probe.error':'재생 불가','probe.novideo':'영상 코덱 미지원',
+    'session.found':'지난번 재생 목록이 있습니다 ({n}개 파일)','session.restore':'불러오기','session.dismiss':'새로 시작','session.missing':'{n}개 파일은 찾을 수 없어 제외했습니다',
+    'btn.start':'재생 시작','btn.back':'설정으로 돌아가기',
+    'player.layout':'화면 분할 변경','player.playAll':'모두 재생','player.pauseAll':'모두 일시정지','player.restart':'모두 처음부터','player.gather':'영상 가운데로 붙이기','player.speed':'배속','player.videos':'영상 음량','player.bgm':'배경음악','player.playlist':'재생 목록','player.help':'단축키','player.fs':'전체화면','player.exitFs':'전체화면 종료',
+    'screen.prev':'이전 영상','screen.next':'다음 영상','screen.play':'재생','screen.pause':'일시정지','screen.mute':'소리 끄기/켜기','screen.solo':'이 화면 소리만 듣기','screen.max':'이 화면 크게 보기','screen.restore':'원래 크기로','screen.empty':'영상 추가','screen.change':'영상 교체','screen.add':'영상 추가',
+    'notice.skipped':'"{f}" 파일은 재생할 수 없어 건너뜁니다.','notice.none':'재생할 수 있는 영상이 없습니다.','notice.autoplay':'브라우저가 자동 재생을 막았습니다. 화면을 클릭하면 재생됩니다.','notice.why':'원인 보기','notice.opened':'화면 1에 {n}개 영상을 열었습니다',
+    'toast.layout':'{l}','toast.speed':'{x}배속','toast.paused':'일시정지','toast.playing':'재생','toast.restart':'처음부터 재생','toast.solo':'화면 {n} 소리만 듣기','toast.soloOff':'모든 화면 소리','toast.gatherOn':'영상을 가운데로 붙였습니다','toast.gatherOff':'영상을 각 화면 중앙에 배치했습니다',
+    'help.title':'단축키','k.space':'모두 재생 / 일시정지','k.f':'전체화면','k.m':'영상 소리 끄기','k.arrows':'모든 화면 5초 이동','k.updown':'영상 음량','k.n':'모든 화면 다음 영상','k.r':'모두 처음부터','k.g':'영상 가운데로 붙이기','k.p':'재생 목록 열기','k.l':'화면 분할 메뉴','k.num':'해당 화면 크게 보기','k.esc':'닫기 / 원래 크기','k.help':'이 도움말',
+    'help.mouse':'클릭: 컨트롤 표시 · 더블클릭: 전체화면 · 화면 끌어다 놓기: 위치 교환 · 진행 막대 클릭: 이동',
+    'codec.title':'이 파일은 재생할 수 없습니다','codec.container':'파일 형식','codec.video':'영상 코덱','codec.audio':'오디오 코덱','codec.unknown':'알 수 없음','codec.none':'없음','codec.ok':'지원됨',
+    'codec.msg.hevc':'HEVC(H.265) 영상입니다. 스마트폰 촬영본에 흔한 형식으로, Windows에는 Microsoft Store의 "HEVC 비디오 확장"을 설치해야 재생됩니다 (유료, 약 1,500원). 설치 후 "다시 확인"을 누르세요. 구매하지 않으려면 H.264로 변환하면 됩니다.',
+    'codec.msg.av1':'AV1 영상입니다. Microsoft Store의 "AV1 Video Extension"(무료)을 설치하면 재생됩니다. 설치 후 "다시 확인"을 누르세요.',
+    'codec.msg.vp9':'VP9 영상입니다. Microsoft Store의 "VP9 Video Extensions"(무료)를 설치하면 재생됩니다.',
+    'codec.msg.mpeg2':'MPEG-2 영상입니다. Microsoft Store의 "MPEG-2 Video Extension"(무료)을 설치하거나 H.264로 변환하세요.',
+    'codec.msg.convert':'이 코덱({c})은 브라우저 엔진이 재생하지 못하며 설치로 해결되지 않습니다. H.264(MP4)로 변환하면 모든 PC에서 재생됩니다.',
+    'codec.msg.audio':'영상은 지원되지만 오디오 코덱({c})을 재생할 수 없어 소리가 나지 않거나 재생이 실패할 수 있습니다. H.264/AAC로 변환하면 해결됩니다.',
+    'codec.msg.container':'이 파일 형식({c})은 지원하지 않습니다. H.264(MP4)로 변환하세요.',
+    'codec.msg.unknown':'파일을 읽을 수 없습니다. 손상되었거나 지원하지 않는 형식입니다. 다른 플레이어에서 재생되면 H.264(MP4)로 변환해 보세요.',
+    'codec.msg.browser':'브라우저에서는 코덱을 자동으로 판별할 수 없습니다. 스마트폰 촬영본이면 HEVC일 가능성이 높으니 "HEVC 비디오 확장"을 설치해 보고, 그래도 안 되면 HandBrake로 H.264(MP4)로 변환하세요.',
+    'codec.store':'Microsoft Store 열기','codec.convert':'H.264로 변환','codec.handbrake':'HandBrake 안내','codec.recheck':'다시 확인','codec.close':'닫기',
+    'codec.converting':'변환 중… {p}%','codec.converted':'변환 완료: {f}','codec.convertFail':'변환 실패: {e}','codec.noffmpeg':'이 설치본에는 변환 기능이 포함되어 있지 않습니다. HandBrake로 변환하세요.'
+  },
+  en: {
+    'app.title':'Pixio Video Player','app.title2':'App behavior','layout.title':'Screen layout','opt.title':'Playback options','lang.title':'Language',
+    'l1':'Single','l2h':'2 screens (side by side)','l2v':'2 screens (stacked)','l3h':'3 screens (in a row)','l3t':'3 screens (1 top)','l3b':'3 screens (1 bottom)','l3l':'3 screens (1 left)','l4h':'4 screens (in a row)','l4':'4 screens (2×2)','l6':'6 screens (3×2)',
+    'opt.loop':'Loop playlists','opt.shuffle':'Shuffle order','opt.crossfade':'Crossfade transition','opt.fadeLen':'Fade length','opt.fill':'Fill screen','opt.gather':'Pull videos together','opt.mute':'Mute videos','opt.fs':'Fullscreen on start',
+    'opt.openPlay':'Play immediately when a video file is opened','opt.autoStart':'Resume last playlists on launch','opt.autoStartSub':'For signage PCs that must start playing on boot',
+    'bgm.title':'Background music','bgm.sub':'Loops alongside the videos','bgm.add':'Add music files',
+    'zone.title':'Screen {n}','zone.drop':'Drop videos here or click to choose','zone.add':'Add videos','zone.clear':'Clear all','zone.sort':'Sort by name','zone.remove':'Remove','zone.meta':'{n} files · {t}','zone.cleared':'Screen {n} playlist cleared','undo':'Undo',
+    'status.ready':'{a} / {b} screens ready','status.empty':'Add videos to a screen to start','status.bad':'{n} file(s) can’t be played and will be skipped (click the red tag to see how to fix)',
+    'probe.checking':'Checking','probe.error':'Can’t play','probe.novideo':'Video codec not supported',
+    'session.found':'Last playlists are available ({n} files)','session.restore':'Restore','session.dismiss':'Start fresh','session.missing':'{n} file(s) were not found and were left out',
+    'btn.start':'Start playback','btn.back':'Back to setup',
+    'player.layout':'Change layout','player.playAll':'Play all','player.pauseAll':'Pause all','player.restart':'Restart all','player.gather':'Pull videos together','player.speed':'Speed','player.videos':'Video volume','player.bgm':'Background music','player.playlist':'Playlists','player.help':'Shortcuts','player.fs':'Fullscreen','player.exitFs':'Exit fullscreen',
+    'screen.prev':'Previous video','screen.next':'Next video','screen.play':'Play','screen.pause':'Pause','screen.mute':'Mute / unmute','screen.solo':'Hear this screen only','screen.max':'Maximize this screen','screen.restore':'Restore size','screen.empty':'Add videos','screen.change':'Replace videos','screen.add':'Add videos',
+    'notice.skipped':'Skipped "{f}" — it can’t be played.','notice.none':'No playable videos.','notice.autoplay':'Autoplay was blocked. Click the screen to play.','notice.why':'Why?','notice.opened':'Opened {n} video(s) on screen 1',
+    'toast.layout':'{l}','toast.speed':'{x}× speed','toast.paused':'Paused','toast.playing':'Playing','toast.restart':'Restarted','toast.solo':'Hearing screen {n} only','toast.soloOff':'Hearing all screens','toast.gatherOn':'Videos pulled together','toast.gatherOff':'Videos centered in each screen',
+    'help.title':'Keyboard shortcuts','k.space':'Play / pause all','k.f':'Fullscreen','k.m':'Mute videos','k.arrows':'Seek all ±5 s','k.updown':'Video volume','k.n':'Next video on all screens','k.r':'Restart all','k.g':'Pull videos together','k.p':'Open playlists','k.l':'Layout menu','k.num':'Maximize that screen','k.esc':'Close / restore','k.help':'This help',
+    'help.mouse':'Click: show controls · Double-click: fullscreen · Drag a screen: swap positions · Click the bar: seek',
+    'codec.title':'This file can’t be played','codec.container':'Container','codec.video':'Video codec','codec.audio':'Audio codec','codec.unknown':'Unknown','codec.none':'None','codec.ok':'Supported',
+    'codec.msg.hevc':'This is an HEVC (H.265) video, common for phone recordings. Windows needs the "HEVC Video Extensions" from the Microsoft Store (paid, about $0.99). After installing, press "Check again". Otherwise convert it to H.264.',
+    'codec.msg.av1':'This is an AV1 video. Install the free "AV1 Video Extension" from the Microsoft Store, then press "Check again".',
+    'codec.msg.vp9':'This is a VP9 video. Install the free "VP9 Video Extensions" from the Microsoft Store.',
+    'codec.msg.mpeg2':'This is an MPEG-2 video. Install the free "MPEG-2 Video Extension" from the Microsoft Store, or convert it to H.264.',
+    'codec.msg.convert':'This codec ({c}) is not playable by the browser engine and no extension fixes it. Convert the file to H.264 (MP4) to play it on any PC.',
+    'codec.msg.audio':'The video is supported, but the audio codec ({c}) is not, so it may play silently or fail. Converting to H.264/AAC fixes it.',
+    'codec.msg.container':'This file format ({c}) is not supported. Convert it to H.264 (MP4).',
+    'codec.msg.unknown':'The file could not be read. It may be damaged or in an unsupported format. If it plays in another player, try converting it to H.264 (MP4).',
+    'codec.msg.browser':'A browser can’t identify the codec automatically. Phone recordings are usually HEVC — try installing "HEVC Video Extensions"; if that doesn’t help, convert to H.264 (MP4) with HandBrake.',
+    'codec.store':'Open Microsoft Store','codec.convert':'Convert to H.264','codec.handbrake':'HandBrake guide','codec.recheck':'Check again','codec.close':'Close',
+    'codec.converting':'Converting… {p}%','codec.converted':'Converted: {f}','codec.convertFail':'Conversion failed: {e}','codec.noffmpeg':'This build does not include the converter. Use HandBrake instead.'
+  },
+  zh: {
+    'app.title':'Pixio Video Player','app.title2':'应用行为','layout.title':'画面分割','opt.title':'播放选项','lang.title':'语言',
+    'l1':'单画面','l2h':'2画面（左右）','l2v':'2画面（上下）','l3h':'3画面（横排）','l3t':'3画面（上1）','l3b':'3画面（下1）','l3l':'3画面（左1）','l4h':'4画面（横排）','l4':'4画面（2×2）','l6':'6画面（3×2）',
+    'opt.loop':'循环播放','opt.shuffle':'随机顺序','opt.crossfade':'淡入淡出切换','opt.fadeLen':'切换时长','opt.fill':'铺满画面','opt.gather':'视频向中间靠拢','opt.mute':'视频静音','opt.fs':'开始时全屏',
+    'opt.openPlay':'打开视频文件时立即播放','opt.autoStart':'启动时恢复上次播放列表','opt.autoStartSub':'用于开机即播放的门店、展示电脑',
+    'bgm.title':'背景音乐','bgm.sub':'与视频一起循环播放','bgm.add':'添加音乐文件',
+    'zone.title':'画面 {n}','zone.drop':'拖入视频或点击选择','zone.add':'添加视频','zone.clear':'全部清空','zone.sort':'按名称排序','zone.remove':'删除','zone.meta':'{n} 个 · {t}','zone.cleared':'已清空画面 {n} 的列表','undo':'撤销',
+    'status.ready':'{a} / {b} 个画面已就绪','status.empty':'向画面添加视频后即可开始播放','status.bad':'{n} 个文件无法播放，将被跳过（点击红色标记查看解决方法）',
+    'probe.checking':'检查中','probe.error':'无法播放','probe.novideo':'不支持的视频编码',
+    'session.found':'有上次的播放列表（{n} 个文件）','session.restore':'恢复','session.dismiss':'重新开始','session.missing':'{n} 个文件未找到，已排除',
+    'btn.start':'开始播放','btn.back':'返回设置',
+    'player.layout':'更改分割','player.playAll':'全部播放','player.pauseAll':'全部暂停','player.restart':'全部重播','player.gather':'视频向中间靠拢','player.speed':'倍速','player.videos':'视频音量','player.bgm':'背景音乐','player.playlist':'播放列表','player.help':'快捷键','player.fs':'全屏','player.exitFs':'退出全屏',
+    'screen.prev':'上一个','screen.next':'下一个','screen.play':'播放','screen.pause':'暂停','screen.mute':'静音 / 取消','screen.solo':'只听此画面','screen.max':'放大此画面','screen.restore':'恢复大小','screen.empty':'添加视频','screen.change':'更换视频','screen.add':'添加视频',
+    'notice.skipped':'已跳过“{f}”，无法播放。','notice.none':'没有可播放的视频。','notice.autoplay':'浏览器阻止了自动播放，点击画面即可播放。','notice.why':'查看原因','notice.opened':'已在画面 1 打开 {n} 个视频',
+    'toast.layout':'{l}','toast.speed':'{x}× 倍速','toast.paused':'已暂停','toast.playing':'播放中','toast.restart':'已重播','toast.solo':'只听画面 {n}','toast.soloOff':'所有画面声音','toast.gatherOn':'视频已向中间靠拢','toast.gatherOff':'视频已居中于各画面',
+    'help.title':'快捷键','k.space':'全部播放 / 暂停','k.f':'全屏','k.m':'视频静音','k.arrows':'全部快进/快退 5 秒','k.updown':'视频音量','k.n':'全部下一个','k.r':'全部重播','k.g':'视频向中间靠拢','k.p':'打开播放列表','k.l':'分割菜单','k.num':'放大对应画面','k.esc':'关闭 / 恢复','k.help':'本帮助',
+    'help.mouse':'单击：显示控件 · 双击：全屏 · 拖动画面：交换位置 · 点击进度条：跳转',
+    'codec.title':'无法播放此文件','codec.container':'文件格式','codec.video':'视频编码','codec.audio':'音频编码','codec.unknown':'未知','codec.none':'无','codec.ok':'支持',
+    'codec.msg.hevc':'这是 HEVC (H.265) 视频，手机拍摄常见。Windows 需要从 Microsoft Store 安装“HEVC 视频扩展”（付费，约 ¥7）。安装后点击“重新检查”。不想购买可转换为 H.264。',
+    'codec.msg.av1':'这是 AV1 视频。从 Microsoft Store 安装免费的“AV1 Video Extension”后点击“重新检查”。',
+    'codec.msg.vp9':'这是 VP9 视频。从 Microsoft Store 安装免费的“VP9 Video Extensions”即可播放。',
+    'codec.msg.mpeg2':'这是 MPEG-2 视频。安装免费的“MPEG-2 Video Extension”或转换为 H.264。',
+    'codec.msg.convert':'此编码（{c}）浏览器引擎无法播放，安装扩展也无法解决。转换为 H.264 (MP4) 后可在任何电脑播放。',
+    'codec.msg.audio':'视频可播放，但音频编码（{c}）不支持，可能无声或播放失败。转换为 H.264/AAC 可解决。',
+    'codec.msg.container':'不支持此文件格式（{c}）。请转换为 H.264 (MP4)。',
+    'codec.msg.unknown':'无法读取文件，可能已损坏或格式不受支持。若其他播放器能播放，请尝试转换为 H.264 (MP4)。',
+    'codec.msg.browser':'浏览器无法自动识别编码。手机拍摄的视频多为 HEVC，可先安装“HEVC 视频扩展”；仍不行则用 HandBrake 转换为 H.264 (MP4)。',
+    'codec.store':'打开 Microsoft Store','codec.convert':'转换为 H.264','codec.handbrake':'HandBrake 说明','codec.recheck':'重新检查','codec.close':'关闭',
+    'codec.converting':'转换中… {p}%','codec.converted':'转换完成：{f}','codec.convertFail':'转换失败：{e}','codec.noffmpeg':'此安装包不含转换功能，请使用 HandBrake。'
+  },
+  ja: {
+    'app.title':'Pixio Video Player','app.title2':'アプリの動作','layout.title':'画面分割','opt.title':'再生オプション','lang.title':'言語',
+    'l1':'1画面','l2h':'2画面（左右）','l2v':'2画面（上下）','l3h':'3画面（横並び）','l3t':'3画面（上1）','l3b':'3画面（下1）','l3l':'3画面（左1）','l4h':'4画面（横並び）','l4':'4画面（2×2）','l6':'6画面（3×2）',
+    'opt.loop':'リピート再生','opt.shuffle':'シャッフル','opt.crossfade':'クロスフェード','opt.fadeLen':'切替時間','opt.fill':'画面いっぱいに表示','opt.gather':'映像を中央に寄せる','opt.mute':'動画をミュート','opt.fs':'開始時に全画面',
+    'opt.openPlay':'動画ファイルを開いたらすぐ再生','opt.autoStart':'起動時に前回のリストを自動再生','opt.autoStartSub':'店舗・展示PCなど起動直後に再生したい場合にオン',
+    'bgm.title':'BGM','bgm.sub':'動画と一緒にループ再生します','bgm.add':'音楽ファイルを追加',
+    'zone.title':'画面 {n}','zone.drop':'動画をドロップするかクリックして選択','zone.add':'動画を追加','zone.clear':'すべて削除','zone.sort':'名前順に並べ替え','zone.remove':'削除','zone.meta':'{n}件 · {t}','zone.cleared':'画面 {n} のリストを空にしました','undo':'元に戻す',
+    'status.ready':'{a} / {b} 画面 準備完了','status.empty':'画面に動画を追加すると再生できます','status.bad':'{n}件は再生できないためスキップします（赤い表示をクリックすると対処方法が出ます）',
+    'probe.checking':'確認中','probe.error':'再生不可','probe.novideo':'映像コーデック非対応',
+    'session.found':'前回のプレイリストがあります（{n}件）','session.restore':'読み込む','session.dismiss':'新規に開始','session.missing':'{n}件は見つからなかったため除外しました',
+    'btn.start':'再生開始','btn.back':'設定に戻る',
+    'player.layout':'分割を変更','player.playAll':'すべて再生','player.pauseAll':'すべて一時停止','player.restart':'すべて最初から','player.gather':'映像を中央に寄せる','player.speed':'速度','player.videos':'動画の音量','player.bgm':'BGM','player.playlist':'プレイリスト','player.help':'ショートカット','player.fs':'全画面','player.exitFs':'全画面を終了',
+    'screen.prev':'前の動画','screen.next':'次の動画','screen.play':'再生','screen.pause':'一時停止','screen.mute':'ミュート切替','screen.solo':'この画面の音だけ','screen.max':'この画面を拡大','screen.restore':'元のサイズ','screen.empty':'動画を追加','screen.change':'動画を入れ替え','screen.add':'動画を追加',
+    'notice.skipped':'「{f}」は再生できないためスキップしました。','notice.none':'再生できる動画がありません。','notice.autoplay':'自動再生がブロックされました。画面をクリックすると再生します。','notice.why':'原因を見る','notice.opened':'画面 1 に {n} 件の動画を開きました',
+    'toast.layout':'{l}','toast.speed':'{x}倍速','toast.paused':'一時停止','toast.playing':'再生','toast.restart':'最初から再生','toast.solo':'画面 {n} の音だけ','toast.soloOff':'すべての画面の音','toast.gatherOn':'映像を中央に寄せました','toast.gatherOff':'映像を各画面の中央に配置しました',
+    'help.title':'ショートカット','k.space':'すべて再生 / 一時停止','k.f':'全画面','k.m':'動画をミュート','k.arrows':'すべて5秒移動','k.updown':'動画の音量','k.n':'すべて次の動画','k.r':'すべて最初から','k.g':'映像を中央に寄せる','k.p':'プレイリストを開く','k.l':'分割メニュー','k.num':'その画面を拡大','k.esc':'閉じる / 元に戻す','k.help':'このヘルプ',
+    'help.mouse':'クリック：操作表示 · ダブルクリック：全画面 · 画面をドラッグ：位置交換 · バーをクリック：シーク',
+    'codec.title':'このファイルは再生できません','codec.container':'ファイル形式','codec.video':'映像コーデック','codec.audio':'音声コーデック','codec.unknown':'不明','codec.none':'なし','codec.ok':'対応',
+    'codec.msg.hevc':'HEVC (H.265) の動画です。スマートフォン撮影に多い形式で、Windows では Microsoft Store の「HEVC ビデオ拡張機能」（有料、約120円）が必要です。インストール後「再確認」を押してください。購入しない場合は H.264 に変換してください。',
+    'codec.msg.av1':'AV1 の動画です。Microsoft Store の無料「AV1 Video Extension」をインストール後「再確認」を押してください。',
+    'codec.msg.vp9':'VP9 の動画です。Microsoft Store の無料「VP9 Video Extensions」をインストールすると再生できます。',
+    'codec.msg.mpeg2':'MPEG-2 の動画です。無料の「MPEG-2 Video Extension」をインストールするか H.264 に変換してください。',
+    'codec.msg.convert':'このコーデック（{c}）はブラウザエンジンで再生できず、拡張機能でも解決しません。H.264 (MP4) に変換するとどのPCでも再生できます。',
+    'codec.msg.audio':'映像は対応していますが音声コーデック（{c}）が非対応のため、無音になるか再生に失敗することがあります。H.264/AAC に変換すると解決します。',
+    'codec.msg.container':'このファイル形式（{c}）には対応していません。H.264 (MP4) に変換してください。',
+    'codec.msg.unknown':'ファイルを読み取れません。破損しているか非対応の形式です。他のプレイヤーで再生できる場合は H.264 (MP4) への変換を試してください。',
+    'codec.msg.browser':'ブラウザではコーデックを自動判別できません。スマートフォン撮影なら HEVC の可能性が高いので「HEVC ビデオ拡張機能」を試し、それでも駄目なら HandBrake で H.264 (MP4) に変換してください。',
+    'codec.store':'Microsoft Store を開く','codec.convert':'H.264 に変換','codec.handbrake':'HandBrake の案内','codec.recheck':'再確認','codec.close':'閉じる',
+    'codec.converting':'変換中… {p}%','codec.converted':'変換完了：{f}','codec.convertFail':'変換失敗：{e}','codec.noffmpeg':'このビルドには変換機能が含まれていません。HandBrake をご利用ください。'
+  }
+};
+const LANG_NAMES = { ko:'한국어', en:'English', zh:'中文', ja:'日本語' };
+let lang = 'ko';
+const t = (k, p = {}) => (I18N[lang][k] ?? I18N.en[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => p[n] ?? '');
+
+/* ===================== Native bridge (Tauri) ===================== */
+const VIDEO_EXT = ['mp4', 'm4v', 'mov', 'webm', 'mkv', 'avi', 'ogv', 'ts', 'm2ts', 'wmv', 'flv', 'mpg', 'mpeg'];
+const AUDIO_EXT = ['mp3', 'aac', 'm4a', 'wav', 'ogg', 'oga', 'flac', 'opus'];
+const Native = (() => {
+  const T = window.__TAURI__;
+  if (!T || !T.core) return null;
+  return {
+    invoke: (cmd, args) => T.core.invoke(cmd, args),
+    src: p => T.core.convertFileSrc(p),
+    listen: (ev, fn) => T.event.listen(ev, fn),
+    async pick(exts, name) {
+      if (!T.dialog) return [];
+      const r = await T.dialog.open({ multiple: true, filters: [{ name, extensions: exts }] });
+      return r ? (Array.isArray(r) ? r : [r]) : [];
+    },
+    openUrl: u => (T.opener ? T.opener.openUrl(u) : Promise.reject(new Error('opener unavailable')))
+  };
+})();
+const IS_APP = !!Native;
+
+/* ===================== helpers ===================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const UI_HIDE_MS = 3000;
+const MAX_SCREENS = 6;
+const LAYOUTS = { l1:['a'], l2h:['ab'], l2v:['a','b'], l3h:['abc'], l3t:['aa','bc'], l3b:['ab','cc'], l3l:['ab','ac'], l4h:['abcd'], l4:['ab','cd'], l6:['abc','def'] };
+const LCOUNT = id => new Set(LAYOUTS[id].join('')).size;
+const gridStyle = id => {
+  const rows = LAYOUTS[id];
+  return `grid-template-areas:${rows.map(r => `'${r.split('').join(' ')}'`).join(' ')};grid-template-columns:repeat(${rows[0].length},1fr);grid-template-rows:repeat(${rows.length},1fr)`;
+};
+const gatherPos = (id, letter) => {
+  const rows = LAYOUTS[id], cols = rows[0].length;
+  let c0 = cols, c1 = -1, r0 = rows.length, r1 = -1;
+  rows.forEach((r, ri) => { for (let ci = 0; ci < r.length; ci++) if (r[ci] === letter) { c0 = Math.min(c0, ci); c1 = Math.max(c1, ci); r0 = Math.min(r0, ri); r1 = Math.max(r1, ri); } });
+  const x = (c0 === 0 && c1 === cols - 1) ? 'center' : c0 === 0 ? 'right' : c1 === cols - 1 ? 'left' : 'center';
+  const y = (r0 === 0 && r1 === rows.length - 1) ? 'center' : r0 === 0 ? 'bottom' : r1 === rows.length - 1 ? 'top' : 'center';
+  return `${x} ${y}`;
+};
+const icon = (name, cls = '') => `<svg class="ic ${cls}"><use href="#i-${name}"/></svg>`;
+const setIcon = (el, name) => el.querySelector('use').setAttribute('href', `#i-${name}`);
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const fmt = s => {
+  if (!isFinite(s) || s < 0) s = 0;
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = Math.floor(s % 60);
+  return (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+};
+const extOf = n => (n.match(/\.([^./\\]+)$/) || ['', ''])[1].toLowerCase();
+const baseName = p => p.split(/[\\/]/).pop();
+const hasFiles = e => !!e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const miniHtml = id => `<div class="mini" style="${gridStyle(id)}">${Array.from({ length: LCOUNT(id) }, (_, i) => `<span class="pos-${i}"></span>`).join('')}</div>`;
+
+/* 미디어 항목: 브라우저에서는 File, 앱에서는 경로 */
+const Item = {
+  fromFile: f => ({ name: f.name, file: f }),
+  fromPath: p => ({ name: baseName(p), path: p }),
+  isVideo: it => (it.file ? it.file.type.startsWith('video/') : false) || VIDEO_EXT.includes(extOf(it.name)),
+  isAudio: it => (it.file ? it.file.type.startsWith('audio/') : false) || AUDIO_EXT.includes(extOf(it.name))
+};
+const urlCache = new Map();
+const urlFor = it => {
+  if (it.path) return Native.src(it.path);
+  let u = urlCache.get(it.file); if (!u) { u = URL.createObjectURL(it.file); urlCache.set(it.file, u); } return u;
+};
+const revokeAll = () => { urlCache.forEach(u => URL.revokeObjectURL(u)); urlCache.clear(); };
+
+const Settings = {
+  key: 'pixio.player.settings.v2',
+  load() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch { return {}; } },
+  save(obj) { try { localStorage.setItem(this.key, JSON.stringify({ ...this.load(), ...obj })); } catch {} }
+};
+
+/* 사전 확인: 재생 가능 여부·길이·썸네일, 앱에서는 코덱 정보까지 */
+const Probe = {
+  meta: new WeakMap(), queue: [], busy: false,
+  get: it => Probe.meta.get(it) || { state: 'checking' },
+  playable: it => !['error', 'novideo'].includes(Probe.get(it).state),
+  add(items, onDone) {
+    items.forEach(it => { if (!this.meta.has(it)) { this.meta.set(it, { state: 'checking' }); this.queue.push([it, onDone]); } });
+    this.next();
+  },
+  reset(it) { this.meta.delete(it); },
+  next() {
+    if (this.busy || !this.queue.length) return;
+    this.busy = true;
+    const [it, cb] = this.queue.shift();
+    const v = document.createElement('video');
+    v.muted = true; v.preload = 'metadata';
+    let done = false;
+    const finish = async m => {
+      if (done) return; done = true;
+      clearTimeout(timer);
+      v.onloadedmetadata = v.onerror = v.onseeked = null;
+      v.removeAttribute('src'); v.load();
+      if (m.state !== 'ok' && IS_APP && it.path) {
+        try { m.info = await Native.invoke('probe_codec', { path: it.path }); } catch (e) { console.warn('probe_codec', e); }
+      }
+      this.meta.set(it, m); this.busy = false; cb(it); this.next();
+    };
+    const timer = setTimeout(() => finish({ state: 'ok' }), 8000);
+    // 앱(asset 프로토콜)에서는 썸네일 캔버스가 오염되지 않도록 CORS 모드로 먼저 시도하고, 실패하면 일반 모드로 재시도
+    let cors = !!it.path;
+    if (cors) v.crossOrigin = 'anonymous';
+    v.onerror = () => { if (cors) { cors = false; v.removeAttribute('crossorigin'); v.src = urlFor(it); return; } finish({ state: 'error' }); };
+    v.onloadedmetadata = () => {
+      if (!(v.videoWidth > 0)) return finish({ state: 'novideo', dur: v.duration });
+      v.onseeked = () => {
+        let thumb = '';
+        try {
+          const c = document.createElement('canvas');
+          c.width = 160; c.height = Math.round(160 * v.videoHeight / v.videoWidth) || 90;
+          c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+          thumb = c.toDataURL('image/jpeg', 0.6);
+        } catch {}
+        finish({ state: 'ok', dur: v.duration, thumb });
+      };
+      v.currentTime = isFinite(v.duration) ? Math.min(1, v.duration * 0.1) : 0;
+    };
+    v.src = urlFor(it);
+  }
+};
+
+/* ===================== Codec guidance ===================== */
+const STORE = {
+  hevc: { id: '9NMZLZ57R3T7', name: 'HEVC Video Extensions' },
+  av1: { id: '9MVZQVXJBQ9V', name: 'AV1 Video Extension' },
+  vp9: { id: '9N4D0MSMP0PT', name: 'VP9 Video Extensions' },
+  mpeg2: { id: '9N95Q1ZZPMH4', name: 'MPEG-2 Video Extension' }
+};
+const HANDBRAKE_URL = 'https://handbrake.fr/';
+const VIDEO_OK = ['h264', 'vp8', 'vp9', 'av1', 'theora'];
+const AUDIO_OK = ['aac', 'mp3', 'opus', 'vorbis', 'flac', 'pcm', 'none'];
+const CODEC_NAMES = { h264:'H.264 / AVC', hevc:'HEVC / H.265', av1:'AV1', vp9:'VP9', vp8:'VP8', mpeg4:'MPEG-4 Part 2 (DivX/Xvid)', mpeg2:'MPEG-2', mpeg1:'MPEG-1', prores:'Apple ProRes', wmv:'Windows Media Video', mjpeg:'Motion JPEG', theora:'Theora', dv:'DV', h263:'H.263', dnxhd:'DNxHD',
+  aac:'AAC', mp3:'MP3', ac3:'Dolby Digital (AC-3)', eac3:'Dolby Digital Plus (E-AC-3)', dts:'DTS', truehd:'Dolby TrueHD', opus:'Opus', vorbis:'Vorbis', flac:'FLAC', pcm:'PCM', wma:'WMA', alac:'ALAC', none:'' };
+const Codec = {
+  item: null, zone: -1,
+  open(it, zone = -1) {
+    this.item = it; this.zone = zone;
+    const m = Probe.get(it), info = m.info || null;
+    const box = $('#modal');
+    $('#m-title').textContent = t('codec.title');
+    $('#m-file').textContent = it.path || it.name;
+    const vid = info ? info.video : null, aud = info ? info.audio : null, cont = info ? info.container : null;
+    const cname = c => c ? (CODEC_NAMES[c] ?? c.toUpperCase()) : t('codec.unknown');
+    $('#m-container').textContent = cont ? cont.toUpperCase() : t('codec.unknown');
+    const vEl = $('#m-video'), aEl = $('#m-audio');
+    vEl.textContent = vid ? cname(vid) + (VIDEO_OK.includes(vid) ? ` · ${t('codec.ok')}` : '') : t('codec.unknown');
+    vEl.className = vid ? (VIDEO_OK.includes(vid) ? 'good' : 'bad') : '';
+    aEl.textContent = aud === 'none' ? t('codec.none') : aud ? cname(aud) + (AUDIO_OK.includes(aud) ? ` · ${t('codec.ok')}` : '') : t('codec.unknown');
+    aEl.className = aud ? (AUDIO_OK.includes(aud) ? 'good' : 'bad') : '';
+
+    let msg, store = null, convert = true;
+    const badContainer = cont && ['asf', 'avi', 'flv', 'mpeg-ps', 'mpeg-ts', 'rm'].includes(cont);
+    if (!IS_APP) { msg = t('codec.msg.browser'); store = STORE.hevc; convert = false; }
+    else if (!info || (!vid && !badContainer)) msg = t('codec.msg.unknown');
+    else if (badContainer && (!vid || VIDEO_OK.includes(vid))) msg = t('codec.msg.container', { c: cont.toUpperCase() });
+    else if (STORE[vid]) { msg = t('codec.msg.' + vid); store = STORE[vid]; }
+    else if (!VIDEO_OK.includes(vid)) msg = t('codec.msg.convert', { c: cname(vid) });
+    else if (aud && !AUDIO_OK.includes(aud)) msg = t('codec.msg.audio', { c: cname(aud) });
+    else msg = t('codec.msg.unknown');
+    $('#m-msg').textContent = msg;
+
+    const sb = $('#m-store'); sb.hidden = !store;
+    if (store) { sb.querySelector('span').textContent = `${t('codec.store')} · ${store.name}`; sb.onclick = () => app.openUrl(`ms-windows-store://pdp/?productid=${store.id}`); }
+    $('#m-convert').hidden = !(IS_APP && convert && it.path);
+    $('#m-handbrake').hidden = IS_APP && convert;
+    $('#m-recheck').hidden = !IS_APP;
+    $('#m-prog').hidden = true;
+    box.classList.add('open');
+  },
+  close() { $('#modal').classList.remove('open'); },
+  async recheck() {
+    const it = this.item; if (!it) return;
+    Probe.reset(it); Probe.add([it], x => { app.onProbed(x); if (Probe.playable(x)) this.close(); else this.open(x, this.zone); });
+    this.close();
+  },
+  async convert() {
+    const it = this.item; if (!it || !it.path) return;
+    const prog = $('#m-prog'), bar = $('.prog i', prog), txt = $('.prog-txt', prog);
+    prog.hidden = false; bar.style.width = '0%'; txt.textContent = t('codec.converting', { p: 0 });
+    $('#m-convert').disabled = true;
+    const un = await Native.listen('convert-progress', e => { if (e.payload.path === it.path) { bar.style.width = e.payload.percent + '%'; txt.textContent = t('codec.converting', { p: e.payload.percent }); } });
+    try {
+      const out = await Native.invoke('convert_h264', { path: it.path });
+      bar.style.width = '100%'; txt.textContent = t('codec.converted', { f: baseName(out) });
+      const ni = Item.fromPath(out);
+      app.replaceItem(it, ni);
+      setTimeout(() => this.close(), 900);
+    } catch (e) {
+      const msg = String(e);
+      txt.textContent = /ffmpeg|sidecar|not found/i.test(msg) && /not|없|missing/i.test(msg) ? t('codec.noffmpeg') : t('codec.convertFail', { e: msg.slice(0, 160) });
+    } finally { $('#m-convert').disabled = false; un(); }
+  }
+};
+
+/* ===================== PlayerController ===================== */
+class PlayerController {
+  constructor(cell, n) {
+    this.n = n; this.cell = cell;
+    const mk = () => { const v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.muted = true; v.disablePictureInPicture = true; cell.appendChild(v); return v; };
+    this.active = mk(); this.bg = mk();
+
+    cell.insertAdjacentHTML('beforeend', `
+      <div class="ph" hidden><button class="btn ctrl" data-action="addfile">${icon('plus')}<span></span></button><input type="file" multiple accept="video/*" hidden></div>
+      <div class="notice"><span></span><button hidden></button></div>
+      <div class="video-ui ctrl">
+        <div class="vtitle"></div>
+        <div class="vrow">
+          <div class="vgrp">
+            <button class="mini-btn s-prev">${icon('prev')}</button>
+            <button class="mini-btn s-play">${icon('pause')}</button>
+            <button class="mini-btn s-next">${icon('next')}</button>
+            <button class="mini-btn s-change">${icon('swap')}</button>
+            <button class="mini-btn s-add">${icon('plus')}</button>
+          </div>
+          <div class="vgrp">
+            <div class="vbox">
+              <button class="mini-btn s-mute">${icon('vol-high')}</button>
+              <input type="range" min="0" max="100" value="100" class="vol-slider s-vol">
+            </div>
+            <button class="mini-btn s-solo">${icon('headphone')}</button>
+            <button class="mini-btn s-max">${icon('max')}</button>
+            <span class="time">-00:00</span>
+          </div>
+        </div>
+        <div class="bar"><i></i><span class="tip"></span></div>
+      </div>`);
+    const q = s => $(s, cell);
+    this.el = { ph: q('.ph'), phBtn: q('.ph .btn'), phInput: q('.ph input'), notice: q('.notice'), noticeTxt: q('.notice span'), noticeBtn: q('.notice button'), title: q('.vtitle'),
+      prev: q('.s-prev'), play: q('.s-play'), next: q('.s-next'), change: q('.s-change'), add: q('.s-add'), mute: q('.s-mute'), vol: q('.s-vol'), solo: q('.s-solo'), max: q('.s-max'), time: q('.time'), bar: q('.bar'), fill: q('.bar i'), tip: q('.bar .tip') };
+
+    this.list = []; this.index = 0; this.loop = true; this.crossfade = false; this.fadeSec = 2;
+    this.volume = 1; this.muted = false; this.paused = false; this.showElapsed = false;
+    this.fading = false; this.fadeStart = 0; this.fadeP = 0; this.lastSec = -1; this.noticeTimer = 0;
+
+    const onEnded = e => { if (e.target === this.active) this.onEnded(); };
+    for (const v of [this.active, this.bg]) { v.addEventListener('ended', onEnded); v.addEventListener('error', e => this.onError(e.target)); }
+
+    this.el.prev.addEventListener('click', () => this.step(-1));
+    this.el.next.addEventListener('click', () => this.step(1));
+    this.el.play.addEventListener('click', () => this.setPaused(!this.paused));
+    this.el.mute.addEventListener('click', () => this.toggleMute());
+    this.el.vol.addEventListener('input', () => this.setVolume(this.el.vol.value / 100));
+    this.el.solo.addEventListener('click', () => app.setSolo(app.solo === this.n ? null : this.n));
+    this.el.max.addEventListener('click', () => app.setMax(app.maxed === this.n ? null : this.n));
+    this.el.time.addEventListener('click', () => { this.showElapsed = !this.showElapsed; this.lastSec = -1; });
+    this.el.phBtn.addEventListener('click', () => app.pickVideos(this.n, false, this.el.phInput));
+    this.el.change.addEventListener('click', () => app.pickVideos(this.n, true, this.el.phInput));
+    this.el.add.addEventListener('click', () => app.pickVideos(this.n, false, this.el.phInput));
+    this.el.phInput.addEventListener('change', () => { app.addToScreen(this.n, Array.from(this.el.phInput.files).map(Item.fromFile), app.pendingReplace); this.el.phInput.value = ''; });
+    this.el.noticeBtn.addEventListener('click', () => { if (this.badItem) Codec.open(this.badItem); });
+
+    const ratio = e => { const r = this.el.bar.getBoundingClientRect(); return clamp01((e.clientX - r.left) / r.width); };
+    this.el.bar.addEventListener('pointerdown', e => { e.preventDefault(); this.el.bar.setPointerCapture(e.pointerId); this.seekRatio(ratio(e)); this.scrubbing = true; });
+    this.el.bar.addEventListener('pointermove', e => {
+      const r = ratio(e), d = this.active.duration;
+      if (d && isFinite(d)) { this.el.tip.style.left = (r * 100) + '%'; this.el.tip.textContent = fmt(r * d); }
+      if (this.scrubbing) this.seekRatio(r);
+    });
+    const endScrub = () => { this.scrubbing = false; };
+    this.el.bar.addEventListener('pointerup', endScrub); this.el.bar.addEventListener('pointercancel', endScrub);
+    this.applyLang();
+  }
+
+  applyLang() {
+    const e = this.el;
+    e.phBtn.querySelector('span').textContent = t('screen.empty');
+    e.prev.title = t('screen.prev'); e.next.title = t('screen.next'); e.change.title = t('screen.change'); e.add.title = t('screen.add');
+    e.play.title = this.paused ? t('screen.play') : t('screen.pause');
+    e.mute.title = t('screen.mute'); e.solo.title = t('screen.solo');
+    e.max.title = app.maxed === this.n ? t('screen.restore') : t('screen.max');
+    e.noticeBtn.textContent = t('notice.why');
+  }
+
+  start(items, opt) {
+    this.stopMedia();
+    this.list = items.filter(Probe.playable);
+    if (opt.shuffle) this.list = shuffle(this.list);
+    this.loop = opt.loop; this.crossfade = opt.crossfade; this.fadeSec = opt.fadeSec;
+    this.index = 0; this.paused = false;
+    this.el.ph.hidden = this.list.length > 0;
+    this.el.notice.classList.remove('show');
+    if (!this.list.length) { this.setPaused(false); return; }
+    this.begin();
+  }
+
+  begin() {
+    this.fading = false; this.lastSec = -1;
+    this.active.loop = this.list.length === 1 && this.loop && !this.crossfade;
+    this.load(this.active, this.index);
+    if (!this.active.loop && this.hasNext()) this.load(this.bg, this.nextIndex()); else this.unload(this.bg);
+    this.layer(this.active, this.bg);
+    this.applyRate();
+    this.syncAudio();
+    this.el.title.textContent = this.list[this.index].name;
+    this.setPaused(this.paused);
+    app.onTrackChange(this.n);
+  }
+
+  play(v) {
+    if (this.paused) return;
+    v.play().catch(err => { if (err.name === 'NotAllowedError') this.notice(t('notice.autoplay')); });
+  }
+
+  hasNext() { return this.loop || this.index + 1 < this.list.length; }
+  nextIndex() { return (this.index + 1) % this.list.length; }
+  load(v, i) { v._item = this.list[i]; v.src = urlFor(v._item); }
+  unload(v) { if (v._item) { v._item = null; v.removeAttribute('src'); v.load(); } }
+  layer(front, back) {
+    front.style.transition = back.style.transition = 'none';
+    front.style.zIndex = 2; front.style.opacity = 1; back.style.zIndex = 1; back.style.opacity = 0;
+  }
+
+  jump(i) { if (!this.list.length) return; this.index = ((i % this.list.length) + this.list.length) % this.list.length; this.begin(); }
+  step(d) {
+    if (!this.list.length) return;
+    if (!this.loop && (this.index + d < 0 || this.index + d >= this.list.length)) { this.seekRatio(d < 0 ? 0 : 1); return; }
+    this.jump(this.index + d);
+  }
+  restart() { if (this.list.length) { this.index = 0; this.begin(); } }
+  seekRatio(r) { const d = this.active.duration; if (!d || !isFinite(d) || this.fading) return; this.active.currentTime = clamp01(r) * d; this.lastSec = -1; }
+  seekBy(sec) { const d = this.active.duration; if (!d || !isFinite(d) || this.fading) return; this.active.currentTime = Math.max(0, Math.min(d - 0.1, this.active.currentTime + sec)); }
+
+  setPaused(p) {
+    this.paused = p;
+    setIcon(this.el.play, p ? 'play' : 'pause');
+    this.el.play.title = p ? t('screen.play') : t('screen.pause');
+    if (!this.list.length) return;
+    if (p) { this.active.pause(); this.bg.pause(); }
+    else { this.play(this.active); if (this.fading) this.play(this.bg); }
+  }
+  applyRate() { this.active.playbackRate = this.bg.playbackRate = app.rate; }
+
+  onEnded() {
+    if (!this.hasNext()) return;
+    if (this.fading) { this.swap(); return; }
+    this.bg.currentTime = 0; this.play(this.bg); this.swap();
+  }
+  startFade() {
+    this.fading = true; this.fadeStart = performance.now(); this.fadeP = 0;
+    this.bg.currentTime = 0; this.bg.style.opacity = 1; this.play(this.bg);
+    this.active.style.transition = `opacity ${this.fadeSec}s ease-in-out`;
+    this.active.style.opacity = 0;
+  }
+  swap() {
+    const old = this.active; this.active = this.bg; this.bg = old;
+    this.layer(this.active, this.bg);
+    old.pause();
+    this.fading = false; this.fadeP = 0; this.lastSec = -1;
+    this.index = this.nextIndex();
+    if (this.hasNext()) this.load(this.bg, this.nextIndex()); else this.unload(this.bg);
+    this.syncAudio();
+    this.el.title.textContent = this.list[this.index].name;
+    app.onTrackChange(this.n);
+  }
+
+  async onError(v) {
+    const it = v._item, pos = it ? this.list.indexOf(it) : -1;
+    if (pos === -1) return;
+    console.warn(`Cannot play "${it.name}" (MediaError ${v.error ? v.error.code : 0}${v.error && v.error.message ? ': ' + v.error.message : ''})`);
+    const m = { state: 'error' };
+    if (IS_APP && it.path) { try { m.info = await Native.invoke('probe_codec', { path: it.path }); } catch {} }
+    Probe.meta.set(it, m);
+    this.badItem = it;
+    this.list.splice(pos, 1);
+    const wasActive = v === this.active;
+    if (pos < this.index) this.index--;
+    if (!this.list.length) { this.stopMedia(); this.el.ph.hidden = false; this.notice(t('notice.none'), true, true); return; }
+    this.notice(t('notice.skipped', { f: it.name }), false, true);
+    if (wasActive) { if (this.index >= this.list.length) { if (!this.loop) return; this.index = 0; } this.begin(); }
+    else { if (this.fading) this.layer(this.active, this.bg); this.fading = false; this.active.loop = this.list.length === 1 && this.loop && !this.crossfade; if (!this.active.loop && this.hasNext()) this.load(this.bg, this.nextIndex()); this.syncAudio(); }
+  }
+
+  notice(msg, sticky = false, why = false) {
+    clearTimeout(this.noticeTimer);
+    this.el.noticeTxt.textContent = msg; this.el.noticeBtn.hidden = !why;
+    this.el.notice.classList.add('show');
+    if (!sticky) this.noticeTimer = setTimeout(() => this.el.notice.classList.remove('show'), 6000);
+  }
+
+  tick(now, uiOn) {
+    const v = this.active, d = v.duration;
+    if (!this.list.length || !d || !isFinite(d)) return;
+    const tt = v.currentTime, left = d - tt;
+    if (uiOn) {
+      this.el.fill.style.transform = `scaleX(${tt / d})`;
+      const sec = Math.floor(this.showElapsed ? tt : left);
+      if (sec !== this.lastSec) { this.lastSec = sec; this.el.time.textContent = this.showElapsed ? `${fmt(tt)} / ${fmt(d)}` : `-${fmt(left)}`; }
+    }
+    if (this.fading) {
+      this.fadeP = clamp01((now - this.fadeStart) / (this.fadeSec * 1000));
+      this.applyVolume();
+      if (this.fadeP >= 1) this.swap();
+    } else if (this.crossfade && !v.paused && this.hasNext() && d > this.fadeSec + 0.5 && left <= this.fadeSec) {
+      this.startFade();
+    }
+  }
+
+  toggleMute() { this.muted = !this.muted; if (!this.muted && app.masterMuted) app.setMasterMute(false); else this.syncAudio(); }
+  setVolume(val) { this.volume = clamp01(val); if (this.volume > 0) this.muted = false; if (this.volume > 0 && app.masterMuted) app.setMasterMute(false); else this.syncAudio(); }
+  targetVol() { return (app.masterMuted || this.muted || (app.solo !== null && app.solo !== this.n)) ? 0 : app.masterVolume * this.volume; }
+  static setVol(v, x) { x = clamp01(x); v.volume = x; v.muted = x < 0.001; }
+  applyVolume() {
+    const tv = this.targetVol();
+    if (this.fading) { PlayerController.setVol(this.active, tv * (1 - this.fadeP)); PlayerController.setVol(this.bg, tv * this.fadeP); }
+    else { PlayerController.setVol(this.active, tv); this.bg.muted = true; }
+  }
+  syncAudio() {
+    this.applyVolume();
+    const off = this.targetVol() === 0;
+    setIcon(this.el.mute, off ? 'vol-off' : this.volume < 0.5 ? 'vol-low' : 'vol-high');
+    this.el.mute.classList.toggle('is-muted', off);
+    this.el.vol.value = this.muted ? 0 : Math.round(this.volume * 100);
+    this.el.solo.classList.toggle('on', app.solo === this.n);
+  }
+
+  stopMedia() { for (const v of [this.active, this.bg]) { v._item = null; v.pause(); v.removeAttribute('src'); v.load(); } this.fading = false; }
+  stop() { this.stopMedia(); clearTimeout(this.noticeTimer); this.list = []; }
+}
+
+/* ===================== BGM ===================== */
+class BGMController {
+  constructor() {
+    this.audio = new Audio(); this.audio.preload = 'auto';
+    this.list = []; this.index = 0; this.volume = 0.7; this.muted = false; this.fails = 0;
+    this.el = { setup: $('#setup-bgm-vol'), slider: $('#player-bgm-vol'), btn: $('#btn-bgm-mute'), title: $('#player-bgm-title') };
+    this.audio.addEventListener('ended', () => this.play((this.index + 1) % this.list.length));
+    this.audio.addEventListener('playing', () => { this.fails = 0; });
+    this.audio.addEventListener('error', () => { if (!this.list.length) return; if (++this.fails < this.list.length) this.play((this.index + 1) % this.list.length); });
+  }
+  start(items) { this.stop(); this.list = items.slice(); if (!this.list.length) return; this.audio.loop = this.list.length === 1; this.play(0); }
+  play(i) {
+    const it = this.list[i]; if (!it) return;
+    this.index = i; this.audio.src = urlFor(it); this.sync();
+    if (!app.pausedAll) this.audio.play().catch(() => {});
+    this.el.title.textContent = it.name.replace(/\.[^/.]+$/, ''); this.el.title.title = it.name;
+  }
+  setPaused(p) { if (!this.list.length) return; if (p) this.audio.pause(); else this.audio.play().catch(() => {}); }
+  setVolume(val) { this.volume = clamp01(val); if (this.volume > 0) this.muted = false; this.sync(); Settings.save({ bgmVol: this.volume }); }
+  toggleMute() { this.muted = !this.muted; this.sync(); }
+  sync() {
+    const off = this.muted || this.volume === 0;
+    this.audio.muted = off; this.audio.volume = off ? 0 : this.volume;
+    this.el.setup.value = Math.round(this.volume * 100);
+    this.el.slider.value = this.muted ? 0 : Math.round(this.volume * 100);
+    setIcon(this.el.btn, off ? 'vol-off' : 'music'); this.el.btn.classList.toggle('is-muted', off);
+  }
+  stop() { this.list = []; this.fails = 0; this.audio.pause(); this.audio.removeAttribute('src'); this.audio.load(); }
+}
+
+/* ===================== App ===================== */
+const OPT_KEYS = [['opt-loop', 'loop'], ['opt-shuffle', 'shuffle'], ['opt-crossfade', 'crossfade'], ['opt-fill', 'fill'], ['opt-gather', 'gather'], ['opt-fs', 'fs'], ['opt-open-play', 'openPlay'], ['opt-autostart', 'autoStart']];
+const app = {
+  layoutId: 'l1', files: Array.from({ length: MAX_SCREENS }, () => []), bgmFiles: [],
+  controllers: [], bgm: null,
+  masterMuted: false, masterVolume: 1, userToggledMute: false, rate: 1, solo: null, maxed: null, pausedAll: false,
+  uiOn: false, uiTimer: 0, rafId: 0, toastTimer: 0, pendingReplace: false, pendingZone: 0,
+  get screenCount() { return LCOUNT(this.layoutId); },
+  get playing() { return $('#view-player').classList.contains('active'); },
+
+  async init() {
+    const s = Settings.load();
+    lang = I18N[s.lang] ? s.lang : 'ko';
+    $('#ver').textContent = 'v' + APP_VERSION;
+    this.bgm = new BGMController();
+    if (typeof s.bgmVol === 'number') this.bgm.volume = s.bgmVol;
+    this.bgm.sync();
+    for (const [id, key] of OPT_KEYS) if (typeof s[key] === 'boolean') $('#' + id).checked = s[key];
+    if (s.fadeSec) $('#opt-fade-sec').value = s.fadeSec;
+    this.layoutId = LAYOUTS[s.layout] ? s.layout : 'l1';
+    $$('.app-only').forEach(el => { el.hidden = !IS_APP; });
+    this.initSetup(); this.initPlayer(); this.initModal();
+    this.applyLang();
+    this.renderZones(); this.updateStart();
+    if (IS_APP) await this.initNative(s);
+  },
+
+  /* ---------- Native (app) ---------- */
+  async initNative(s) {
+    // 더블클릭·연결 프로그램으로 열린 파일
+    let launch = [];
+    try { launch = await Native.invoke('launch_files'); } catch (e) { console.warn(e); }
+    await Native.listen('open-files', e => this.openFiles(e.payload || []));
+    // 파일 드래그 앤 드롭 (앱에서는 경로를 받음)
+    const zoneAt = pos => { const dpr = window.devicePixelRatio || 1; const el = document.elementFromPoint(pos.x / dpr, pos.y / dpr); return el ? (el.closest('.zone') || el.closest('.screen')) : null; };
+    const clearOver = () => $$('.zone.over, .screen.over').forEach(z => z.classList.remove('over'));
+    await Native.listen('tauri://drag-over', e => { clearOver(); const z = zoneAt(e.payload.position); if (z) z.classList.add('over'); });
+    await Native.listen('tauri://drag-leave', clearOver);
+    await Native.listen('tauri://drag-drop', e => {
+      clearOver();
+      const z = zoneAt(e.payload.position), items = (e.payload.paths || []).map(Item.fromPath);
+      const vids = items.filter(Item.isVideo), auds = items.filter(Item.isAudio);
+      if (z && z.classList.contains('zone')) { this.addVideos(+z.dataset.zone, vids); if (auds.length && !this.playing) this.addBgm(auds); }
+      else if (z && z.classList.contains('screen')) this.addToScreen(+z.dataset.pos, vids, false);
+      else if (!this.playing && vids.length) this.addVideos(0, vids);
+      if (!z && auds.length && !this.playing) this.addBgm(auds);
+    });
+
+    if (launch.length) { this.openFiles(launch); return; }
+    // 지난 세션
+    const sess = s.session;
+    if (sess && (sess.zones || []).some(z => z.length)) {
+      if ($('#opt-autostart').checked) { await this.restoreSession(sess); if (!$('#btn-start').disabled) this.startPlayback(); }
+      else { $('#banner-text').textContent = t('session.found', { n: sess.zones.flat().length }); $('#banner').hidden = false; }
+    }
+  },
+
+  openFiles(paths) {
+    const vids = paths.map(Item.fromPath).filter(Item.isVideo);
+    if (!vids.length) return;
+    if (this.playing) { this.addToScreen(0, vids, true); this.toast(t('notice.opened', { n: vids.length })); return; }
+    $('#banner').hidden = true;
+    if ($('#opt-open-play').checked) {
+      this.files = Array.from({ length: MAX_SCREENS }, () => []); this.bgmFiles = [];
+      this.setLayout('l1');
+      this.addVideos(0, vids);
+      // 사전 확인이 끝나면 바로 재생
+      const wait = () => { if (vids.every(v => Probe.get(v).state !== 'checking')) this.startPlayback(); else setTimeout(wait, 100); };
+      wait();
+    } else { this.addVideos(0, vids); this.setupToast(t('notice.opened', { n: vids.length })); }
+  },
+
+  async restoreSession(sess) {
+    let missing = 0;
+    const check = async p => { try { return await Native.invoke('file_exists', { path: p }); } catch { return true; } };
+    const zones = [];
+    for (const z of sess.zones || []) { const ok = []; for (const p of z) { if (await check(p)) ok.push(Item.fromPath(p)); else missing++; } zones.push(ok); }
+    const bgm = []; for (const p of sess.bgm || []) { if (await check(p)) bgm.push(Item.fromPath(p)); else missing++; }
+    this.files = Array.from({ length: MAX_SCREENS }, (_, i) => zones[i] || []);
+    this.bgmFiles = bgm;
+    if (LAYOUTS[sess.layout]) this.layoutId = sess.layout;
+    $('#banner').hidden = true;
+    this.applyLang(); this.renderZones(); this.renderBgmList(); this.updateStart();
+    this.files.forEach(z => Probe.add(z, it => this.onProbed(it)));
+    if (missing) this.setupToast(t('session.missing', { n: missing }));
+    // 사전 확인 완료까지 대기
+    await new Promise(res => { const w = () => { if (this.files.flat().every(it => Probe.get(it).state !== 'checking')) res(); else setTimeout(w, 100); }; w(); });
+  },
+  saveSession() {
+    if (!IS_APP) return;
+    const zones = this.files.map(z => z.filter(it => it.path).map(it => it.path));
+    Settings.save({ session: { layout: this.layoutId, zones, bgm: this.bgmFiles.filter(it => it.path).map(it => it.path) } });
+  },
+  openUrl(u) { if (IS_APP) Native.openUrl(u).catch(e => console.warn(e)); else window.open(u, '_blank', 'noopener'); },
+
+  /* ---------- i18n ---------- */
+  setLang(l) { lang = l; Settings.save({ lang: l }); this.applyLang(); },
+  applyLang() {
+    document.documentElement.lang = lang;
+    $$('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    $$('[data-tip]').forEach(el => { el.title = t(el.dataset.tip); });
+    $('#lang-row').innerHTML = Object.entries(LANG_NAMES).map(([k, v]) => `<button class="lang-btn ${k === lang ? 'on' : ''}" data-lang="${k}">${v}</button>`).join('');
+    const lo = id => `<button class="lo-btn ${id === this.layoutId ? 'on' : ''}" data-layout="${id}">${miniHtml(id)}<span class="lbl">${t(id)}</span></button>`;
+    $('#lo-list').innerHTML = Object.keys(LAYOUTS).map(lo).join('');
+    $('#pop-layout').innerHTML = Object.keys(LAYOUTS).map(lo).join('');
+    $('#keys').innerHTML = [['Space', 'k.space'], ['F', 'k.f'], ['M', 'k.m'], ['← →', 'k.arrows'], ['↑ ↓', 'k.updown'], ['N', 'k.n'], ['R', 'k.r'], ['G', 'k.g'], ['P', 'k.p'], ['L', 'k.l'], ['1–6', 'k.num'], ['Esc', 'k.esc'], ['?', 'k.help']]
+      .map(([k, d]) => `<kbd>${k}</kbd><span>${t(d)}</span>`).join('') + `<div class="m">${t('help.mouse')}</div>`;
+    setIcon($('#btn-fs'), document.fullscreenElement ? 'compress' : 'expand');
+    $('#btn-fs').title = t(document.fullscreenElement ? 'player.exitFs' : 'player.fs');
+    this.syncPlayAllBtn();
+    if (this.zonesRendered) this.renderZones();
+    this.controllers.forEach(c => c.applyLang());
+    if ($('#drawer').classList.contains('open')) this.renderDrawer();
+    this.updateStart();
+  },
+
+  /* ---------- Setup ---------- */
+  initSetup() {
+    $('#lang-row').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (b) this.setLang(b.dataset.lang); });
+    $('#lo-list').addEventListener('click', e => { const b = e.target.closest('[data-layout]'); if (b) this.setLayout(b.dataset.layout); });
+    $('#btn-start').addEventListener('click', () => this.startPlayback());
+    for (const [id, key] of OPT_KEYS) $('#' + id).addEventListener('change', e => Settings.save({ [key]: e.target.checked }));
+    $('#opt-fade-sec').addEventListener('change', e => Settings.save({ fadeSec: e.target.value }));
+    $('#btn-restore').addEventListener('click', () => this.restoreSession(Settings.load().session || {}));
+    $('#btn-restore-no').addEventListener('click', () => { $('#banner').hidden = true; });
+
+    const bgmInput = $('#bgm-input'), muteChk = $('#opt-mute-videos');
+    muteChk.addEventListener('change', () => { this.userToggledMute = true; });
+    $('#btn-bgm-add').addEventListener('click', async () => {
+      if (IS_APP) { const ps = await Native.pick(AUDIO_EXT, 'Audio'); this.addBgm(ps.map(Item.fromPath)); } else bgmInput.click();
+    });
+    $('#setup-bgm-vol').addEventListener('input', e => this.bgm.setVolume(e.target.value / 100));
+    bgmInput.addEventListener('change', () => { this.addBgm(Array.from(bgmInput.files).map(Item.fromFile)); bgmInput.value = ''; });
+    $('#bgm-list').addEventListener('click', e => {
+      const chip = e.target.closest('[data-action="remove"]')?.closest('.chip'); if (!chip) return;
+      this.bgmFiles.splice(+chip.dataset.idx, 1); this.renderBgmList(); this.saveSession();
+    });
+
+    const zones = $('#setup-zones');
+    const zoneIdx = el => +el.closest('.zone').dataset.zone;
+    let dragItem = null;
+    zones.addEventListener('click', e => {
+      const act = e.target.closest('[data-action]'); if (!act) return;
+      const z = zoneIdx(act), a = act.dataset.action;
+      if (a === 'pick') this.pickVideos(z, false, $('input[type=file]', act.closest('.zone')));
+      else if (a === 'remove') { this.files[z].splice(+act.closest('.item').dataset.idx, 1); this.renderPlaylist(z); this.updateStart(); this.saveSession(); }
+      else if (a === 'clear') { const old = this.files[z]; this.files[z] = []; this.renderPlaylist(z); this.updateStart(); this.saveSession();
+        this.setupToast(t('zone.cleared', { n: z + 1 }), t('undo'), () => { this.files[z] = old; this.renderPlaylist(z); this.updateStart(); this.saveSession(); }); }
+      else if (a === 'sort') { this.files[z].sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true })); this.renderPlaylist(z); this.saveSession(); }
+      else if (a === 'why') { Codec.open(this.files[z][+act.closest('.item').dataset.idx], z); }
+    });
+    zones.addEventListener('change', e => { if (!e.target.matches('input[type=file]')) return; this.addVideos(zoneIdx(e.target), Array.from(e.target.files).map(Item.fromFile)); e.target.value = ''; });
+    zones.addEventListener('dragstart', e => {
+      const li = e.target.closest('.item'); if (!li) return;
+      dragItem = li; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', '');
+      requestAnimationFrame(() => li.classList.add('dragging'));
+    });
+    zones.addEventListener('dragover', e => {
+      if (dragItem) {
+        e.preventDefault();
+        const tg = e.target.closest('.item');
+        if (tg && tg !== dragItem && tg.parentNode === dragItem.parentNode) { const r = tg.getBoundingClientRect(); tg.parentNode.insertBefore(dragItem, e.clientY > r.top + r.height / 2 ? tg.nextSibling : tg); }
+        return;
+      }
+      const zone = e.target.closest('.zone');
+      if (zone && hasFiles(e)) { e.preventDefault(); zone.classList.add('over'); }
+    });
+    zones.addEventListener('dragleave', e => { const zone = e.target.closest('.zone'); if (zone && !zone.contains(e.relatedTarget)) zone.classList.remove('over'); });
+    zones.addEventListener('drop', e => {
+      const zone = e.target.closest('.zone'); if (!zone || dragItem || !hasFiles(e)) return;
+      e.preventDefault(); zone.classList.remove('over');
+      const items = Array.from(e.dataTransfer.files).map(Item.fromFile);
+      this.addVideos(+zone.dataset.zone, items.filter(Item.isVideo)); this.addBgm(items.filter(Item.isAudio));
+    });
+    zones.addEventListener('dragend', () => {
+      if (!dragItem) return;
+      const ul = dragItem.parentNode, z = zoneIdx(ul);
+      dragItem.classList.remove('dragging'); dragItem = null;
+      const src = this.files[z];
+      this.files[z] = Array.from(ul.querySelectorAll('.item'), li => src[+li.dataset.idx]);
+      this.renderPlaylist(z); this.saveSession();
+    });
+  },
+
+  async pickVideos(zone, replace, input) {
+    this.pendingReplace = replace; this.pendingZone = zone;
+    if (IS_APP) {
+      const ps = await Native.pick(VIDEO_EXT, 'Video');
+      if (!ps.length) return;
+      const items = ps.map(Item.fromPath);
+      if (this.playing) this.addToScreen(zone, items, replace); else this.addVideos(zone, items);
+    } else input.click();
+  },
+
+  setLayout(id) {
+    if (!LAYOUTS[id]) return;
+    this.layoutId = id; Settings.save({ layout: id });
+    $$('#lo-list .lo-btn, #pop-layout .lo-btn').forEach(b => b.classList.toggle('on', b.dataset.layout === id));
+    if (this.playing) this.applyPlayerLayout(); else { this.renderZones(); this.updateStart(); }
+    this.saveSession();
+  },
+
+  renderZones() {
+    this.zonesRendered = true;
+    const c = $('#setup-zones'), n = this.screenCount;
+    c.style.setProperty('--cols', n === 1 ? 1 : n <= 4 ? 2 : 3);
+    c.innerHTML = Array.from({ length: n }, (_, i) => `
+      <div class="zone" data-zone="${i}">
+        <div class="zone-head">
+          <h3><span class="num">${i + 1}</span>${t('zone.title', { n: i + 1 })}<span class="meta"></span></h3>
+          <div class="zone-tools">
+            <button class="icon-btn" data-action="pick" title="${t('zone.add')}">${icon('plus')}</button>
+            <button class="icon-btn" data-action="sort" title="${t('zone.sort')}">${icon('sort')}</button>
+            <button class="icon-btn" data-action="clear" title="${t('zone.clear')}">${icon('trash')}</button>
+          </div>
+        </div>
+        <div class="drop" data-action="pick">${icon('film')}<p>${t('zone.drop')}</p></div>
+        <ul class="plist" hidden></ul>
+        <input type="file" multiple accept="video/*" hidden>
+      </div>`).join('');
+    for (let i = 0; i < n; i++) this.renderPlaylist(i);
+  },
+
+  addVideos(z, items) {
+    const vids = items.filter(Item.isVideo);
+    if (!vids.length) return;
+    this.files[z].push(...vids); this.renderPlaylist(z); this.updateStart(); this.saveSession();
+    Probe.add(vids, it => this.onProbed(it));
+  },
+  addBgm(items) {
+    const auds = items.filter(Item.isAudio);
+    if (!auds.length) return;
+    if (!this.bgmFiles.length && !this.userToggledMute) $('#opt-mute-videos').checked = true;
+    this.bgmFiles.push(...auds); this.renderBgmList(); this.saveSession();
+  },
+  onProbed(it) {
+    if (this.playing) { if ($('#drawer').classList.contains('open')) this.renderDrawer(); return; }
+    this.files.forEach((list, z) => { if (z < this.screenCount && list.includes(it)) this.renderPlaylist(z); });
+    this.updateStart();
+  },
+  replaceItem(oldIt, newIt) {
+    this.files.forEach((list, z) => { const k = list.indexOf(oldIt); if (k !== -1) { list[k] = newIt; if (!this.playing && z < this.screenCount) this.renderPlaylist(z); } });
+    Probe.add([newIt], it => this.onProbed(it));
+    this.updateStart(); this.saveSession();
+    if (this.playing) this.controllers.forEach((c, i) => { if (this.files[i].includes(newIt) && !c.list.length) c.start(this.files[i], this.opt()); });
+  },
+
+  renderPlaylist(z) {
+    const zone = $('#setup-zones').children[z]; if (!zone) return;
+    const ul = $('.plist', zone), files = this.files[z], filled = files.length > 0;
+    $('.drop', zone).hidden = filled; ul.hidden = !filled; ul.textContent = '';
+    const total = files.reduce((s, it) => s + (Probe.get(it).dur || 0), 0);
+    $('.meta', zone).textContent = filled ? t('zone.meta', { n: files.length, t: fmt(total) }) : '';
+    $$('[data-action="sort"],[data-action="clear"]', zone).forEach(b => { b.disabled = !filled; });
+    if (!filled) return;
+    const frag = document.createDocumentFragment();
+    const add = document.createElement('li'); add.className = 'add-more'; add.dataset.action = 'pick'; add.innerHTML = `${icon('plus')}${t('zone.add')}`; frag.append(add);
+    files.forEach((it, k) => {
+      const m = Probe.get(it), li = document.createElement('li'), bad = !Probe.playable(it);
+      li.className = 'item' + (bad ? ' bad' : ''); li.draggable = true; li.dataset.idx = k;
+      li.innerHTML = `<span class="no">${k + 1}</span><span class="thumb"></span><span class="txt"><span class="name"></span><span class="dur"></span></span>
+        ${m.state !== 'ok' ? `<button class="tag" ${bad ? 'data-action="why"' : ''}>${t('probe.' + m.state)}</button>` : ''}${icon('grip', 'grip')}
+        <button class="x-btn" data-action="remove" title="${t('zone.remove')}">${icon('x')}</button>`;
+      const nm = $('.name', li); nm.textContent = it.name; nm.title = it.path || it.name;
+      $('.dur', li).textContent = m.dur ? fmt(m.dur) : '';
+      if (m.thumb) $('.thumb', li).style.backgroundImage = `url(${m.thumb})`;
+      frag.append(li);
+    });
+    ul.append(frag);
+  },
+
+  renderBgmList() {
+    const list = $('#bgm-list'); list.textContent = ''; list.hidden = !this.bgmFiles.length;
+    this.bgmFiles.forEach((it, i) => {
+      const chip = document.createElement('div'); chip.className = 'chip'; chip.dataset.idx = i;
+      chip.innerHTML = `<b>${i + 1}</b><span class="name"></span><button class="x-btn" data-action="remove">${icon('x')}</button>`;
+      const nm = $('.name', chip); nm.textContent = it.name; nm.title = it.path || it.name; list.append(chip);
+    });
+  },
+
+  updateStart() {
+    const n = this.screenCount, lists = this.files.slice(0, n);
+    const ready = lists.filter(a => a.some(Probe.playable)).length;
+    const bad = lists.flat().filter(it => !Probe.playable(it)).length;
+    $('#btn-start').disabled = ready === 0;
+    const st = $('#setup-status'); st.textContent = '';
+    st.append(ready === 0 && !bad ? t('status.empty') : t('status.ready', { a: ready, b: n }));
+    if (bad) { const w = document.createElement('span'); w.className = 'warn'; w.textContent = ' · ' + t('status.bad', { n: bad }); st.append(w); }
+  },
+
+  setupToast(msg, btnLabel, onBtn) {
+    const el = $('#setup-toast'), b = $('button', el);
+    $('span', el).textContent = msg; b.hidden = !btnLabel; b.textContent = btnLabel || '';
+    b.onclick = () => { el.classList.remove('show'); onBtn && onBtn(); };
+    el.classList.add('show'); clearTimeout(this.setupToastTimer);
+    this.setupToastTimer = setTimeout(() => el.classList.remove('show'), btnLabel ? 6000 : 2500);
+  },
+
+  /* ---------- Player ---------- */
+  opt() { return { loop: $('#opt-loop').checked, shuffle: $('#opt-shuffle').checked, crossfade: $('#opt-crossfade').checked, fadeSec: +$('#opt-fade-sec').value }; },
+
+  startPlayback() {
+    if ($('#opt-fs').checked && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    this.stopAll();
+    this.masterMuted = $('#opt-mute-videos').checked; this.masterVolume = 1; this.solo = null; this.maxed = null; this.pausedAll = false; this.rate = 1;
+    $('#speed').value = '1';
+    this.syncMasterUI(); this.syncPlayAllBtn();
+
+    const grid = $('#player-grid'); grid.textContent = '';
+    this.controllers = this.files.map((_, i) => {
+      const cell = document.createElement('div'); cell.className = `screen pos-${i}`; cell.dataset.pos = i; cell.draggable = true; grid.append(cell);
+      return new PlayerController(cell, i);
+    });
+    this.applyPlayerLayout(true);
+    $('#player-bgm').hidden = !this.bgmFiles.length;
+    if (this.bgmFiles.length) this.bgm.start(this.bgmFiles);
+    this.setUi(false);
+    this.switchView('view-player');
+    this.startLoop();
+  },
+
+  applyPlayerLayout(first = false) {
+    const grid = $('#player-grid'), n = this.screenCount, opt = this.opt();
+    this.setMax(null, true);
+    grid.className = $('#opt-fill').checked ? 'fill' : ''; grid.style.cssText = gridStyle(this.layoutId);
+    const order = this.controllers.slice().sort((a, b) => +a.cell.dataset.pos - +b.cell.dataset.pos);
+    order.forEach((c, k) => { c.cell.className = `screen pos-${k}`; c.cell.dataset.pos = k; });
+    this.controllers.forEach(c => {
+      const show = c.n < n;
+      c.cell.hidden = !show;
+      if (show && (first || !c.list.length && !c.started)) { c.started = true; c.start(this.files[c.n], opt); }
+      else if (show && c.hiddenPaused) { c.hiddenPaused = false; c.setPaused(this.pausedAll); }
+      else if (!show && c.list.length && !c.paused) { c.hiddenPaused = true; c.setPaused(true); }
+    });
+    this.applyGather();
+    if (!first) this.toast(t('toast.layout', { l: t(this.layoutId) }));
+    if ($('#drawer').classList.contains('open')) this.renderDrawer();
+  },
+
+  addToScreen(i, items, replace = false) {
+    const vids = items.filter(Item.isVideo);
+    if (!vids.length) return;
+    if (replace) this.files[i] = vids; else this.files[i].push(...vids);
+    Probe.add(vids, it => this.onProbed(it));
+    this.saveSession();
+    this.controllers[i].start(this.files[i], this.opt());
+    if ($('#drawer').classList.contains('open')) this.renderDrawer();
+  },
+
+  applyGather() {
+    const on = $('#opt-gather').checked;
+    $('#btn-gather').classList.toggle('on', on);
+    this.controllers.forEach(c => { const letter = 'abcdef'[+c.cell.dataset.pos]; c.cell.style.setProperty('--op', on ? gatherPos(this.layoutId, letter) : 'center'); });
+  },
+  toggleGather() {
+    const chk = $('#opt-gather'); chk.checked = !chk.checked; Settings.save({ gather: chk.checked });
+    this.applyGather(); this.toast(t(chk.checked ? 'toast.gatherOn' : 'toast.gatherOff'));
+  },
+
+  switchView(id) { $$('.view').forEach(v => v.classList.toggle('active', v.id === id)); },
+  goSetup() {
+    this.stopAll(); revokeAll();
+    this.closePops(); $('#drawer').classList.remove('open');
+    this.switchView('view-setup');
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    this.renderZones(); this.updateStart();
+  },
+  stopAll() { cancelAnimationFrame(this.rafId); this.controllers.forEach(c => c.stop()); this.controllers = []; this.bgm.stop(); clearTimeout(this.uiTimer); },
+  startLoop() {
+    const step = now => { for (const c of this.controllers) if (!c.cell.hidden) c.tick(now, this.uiOn); this.rafId = requestAnimationFrame(step); };
+    this.rafId = requestAnimationFrame(step);
+  },
+  setUi(on) { this.uiOn = on; $('#view-player').classList.toggle('ui-on', on); if (!on) this.closePops(); },
+  visible() { return this.controllers.filter(c => !c.cell.hidden); },
+
+  initPlayer() {
+    const view = $('#view-player'), grid = $('#player-grid');
+    let lastMove = 0;
+    const hide = () => {
+      // 일시정지 중이거나 메뉴·패널이 열려 있거나 컨트롤 위에 마우스가 있으면 유지
+      if (this.pausedAll || view.querySelector('.ctrl:hover') || $('#drawer').classList.contains('open') || $$('.pop.open').length || $('#modal').classList.contains('open')) { this.uiTimer = setTimeout(hide, UI_HIDE_MS); return; }
+      this.setUi(false);
+    };
+    const show = () => { this.setUi(true); clearTimeout(this.uiTimer); this.uiTimer = setTimeout(hide, UI_HIDE_MS); };
+    this.showUi = show;
+
+    view.addEventListener('click', e => {
+      if (e.target.closest('.pop, .drawer')) return;
+      if (!e.target.closest('.ctrl')) this.closePops();
+      if (e.target.closest('button, input, select, .video-ui, .notice')) return;
+      show();
+      this.controllers.forEach(c => { if (c.list.length && !c.paused && c.active.paused && !c.active.ended) c.play(c.active); });
+      if (this.bgm.list.length && this.bgm.audio.paused && !this.pausedAll) this.bgm.audio.play().catch(() => {});
+    });
+    view.addEventListener('dblclick', e => { if (e.target.closest('.ctrl, .notice')) return; this.toggleFullscreen(); });
+    view.addEventListener('pointermove', () => { const now = performance.now(); if (this.uiOn && now - lastMove > 250) { lastMove = now; show(); } });
+    view.addEventListener('input', () => { if (this.uiOn) show(); });
+
+    $('#btn-back').addEventListener('click', () => this.goSetup());
+    $('#btn-layout').addEventListener('click', () => this.togglePop('pop-layout'));
+    $('#pop-layout').addEventListener('click', e => { const b = e.target.closest('[data-layout]'); if (b) { this.setLayout(b.dataset.layout); this.closePops(); } });
+    $('#btn-playall').addEventListener('click', () => this.setPausedAll(!this.pausedAll));
+    $('#btn-restart').addEventListener('click', () => this.restartAll());
+    $('#btn-gather').addEventListener('click', () => this.toggleGather());
+    $('#speed').addEventListener('change', e => this.setRate(+e.target.value));
+    $('#btn-master-mute').addEventListener('click', () => this.setMasterMute(!this.masterMuted));
+    $('#master-vol').addEventListener('input', e => this.setMasterVolume(e.target.value / 100));
+    $('#btn-bgm-mute').addEventListener('click', () => this.bgm.toggleMute());
+    $('#player-bgm-vol').addEventListener('input', e => this.bgm.setVolume(e.target.value / 100));
+    $('#btn-drawer').addEventListener('click', () => this.toggleDrawer());
+    $('#btn-drawer-close').addEventListener('click', () => this.toggleDrawer(false));
+    $('#drawer-input').addEventListener('change', e => { this.addToScreen(this.pendingZone, Array.from(e.target.files).map(Item.fromFile), this.pendingReplace); e.target.value = ''; });
+    $('#drawer-body').addEventListener('click', e => {
+      const p = e.target.closest('[data-pick]');
+      if (p) { this.pickVideos(+p.dataset.screen, p.dataset.pick === 'replace', $('#drawer-input')); return; }
+      const b = e.target.closest('[data-jump]'); if (b) this.controllers[+b.dataset.screen].jump(+b.dataset.jump);
+    });
+    $('#btn-help').addEventListener('click', () => this.togglePop('pop-help'));
+    $('#btn-fs').addEventListener('click', () => this.toggleFullscreen());
+    document.addEventListener('fullscreenchange', () => {
+      const fs = !!document.fullscreenElement;
+      setIcon($('#btn-fs'), fs ? 'compress' : 'expand'); $('#btn-fs').title = t(fs ? 'player.exitFs' : 'player.fs');
+    });
+
+    document.addEventListener('keydown', e => {
+      if ($('#modal').classList.contains('open')) { if (e.key === 'Escape') Codec.close(); return; }
+      if (!this.playing || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input, select')) return;
+      const k = e.key, kl = k.toLowerCase();
+      if (k === ' ') { e.preventDefault(); this.setPausedAll(!this.pausedAll); }
+      else if (kl === 'f') this.toggleFullscreen();
+      else if (kl === 'm') this.setMasterMute(!this.masterMuted);
+      else if (k === 'ArrowRight') { e.preventDefault(); this.visible().forEach(c => c.seekBy(5)); show(); }
+      else if (k === 'ArrowLeft') { e.preventDefault(); this.visible().forEach(c => c.seekBy(-5)); show(); }
+      else if (k === 'ArrowUp') { e.preventDefault(); this.setMasterVolume(this.masterVolume + 0.05); show(); }
+      else if (k === 'ArrowDown') { e.preventDefault(); this.setMasterVolume(this.masterVolume - 0.05); show(); }
+      else if (kl === 'n') this.visible().forEach(c => c.step(1));
+      else if (kl === 'r') this.restartAll();
+      else if (kl === 'g') this.toggleGather();
+      else if (kl === 'p') { show(); this.toggleDrawer(); }
+      else if (kl === 'l') { show(); this.togglePop('pop-layout'); }
+      else if (k === '?' || k === '/') { show(); this.togglePop('pop-help'); }
+      else if (/^[1-6]$/.test(k)) { const i = +k - 1; if (i < this.screenCount) this.setMax(this.maxed === i ? null : i); }
+      else if (k === 'Escape') {
+        if ($$('.pop.open').length) this.closePops();
+        else if ($('#drawer').classList.contains('open')) this.toggleDrawer(false);
+        else if (this.maxed !== null) this.setMax(null);
+      }
+    });
+
+    let src = null;
+    grid.addEventListener('pointerdown', e => { if (e.target.closest('.video-ui, .ph, .notice')) e.target.closest('.screen').draggable = false; });
+    window.addEventListener('pointerup', () => { $$('.screen[draggable="false"]', grid).forEach(s => { s.draggable = true; }); });
+    grid.addEventListener('dragstart', e => {
+      src = e.target.closest('.screen'); if (!src || this.maxed !== null) { src = null; return; }
+      e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', '');
+      requestAnimationFrame(() => src && src.classList.add('drag-src'));
+    });
+    grid.addEventListener('dragover', e => {
+      if (src) { e.preventDefault(); const tg = e.target.closest('.screen'); $$('.drop-target', grid).forEach(el => { if (el !== tg) el.classList.remove('drop-target'); }); if (tg && tg !== src) tg.classList.add('drop-target'); return; }
+      if (!IS_APP && hasFiles(e)) { e.preventDefault(); const tg = e.target.closest('.screen'); $$('.screen.over', grid).forEach(el => { if (el !== tg) el.classList.remove('over'); }); if (tg) tg.classList.add('over'); }
+    });
+    grid.addEventListener('dragleave', e => { const tg = e.target.closest('.screen'); if (tg && !tg.contains(e.relatedTarget)) tg.classList.remove('over'); });
+    grid.addEventListener('drop', e => {
+      e.preventDefault();
+      const tg = e.target.closest('.screen');
+      if (!src && !IS_APP && hasFiles(e) && tg) { tg.classList.remove('over'); this.addToScreen(+tg.dataset.pos, Array.from(e.dataTransfer.files).map(Item.fromFile), false); return; }
+      if (!src || !tg || tg === src) return;
+      const a = src.dataset.pos, b = tg.dataset.pos;
+      src.classList.replace(`pos-${a}`, `pos-${b}`); tg.classList.replace(`pos-${b}`, `pos-${a}`);
+      src.dataset.pos = b; tg.dataset.pos = a;
+      this.applyGather();
+    });
+    grid.addEventListener('dragend', () => { if (src) src.classList.remove('drag-src'); $$('.drop-target', grid).forEach(el => el.classList.remove('drop-target')); src = null; });
+  },
+
+  initModal() {
+    $('#m-close').addEventListener('click', () => Codec.close());
+    $('#m-recheck').addEventListener('click', () => Codec.recheck());
+    $('#m-convert').addEventListener('click', () => Codec.convert());
+    $('#m-handbrake').addEventListener('click', () => this.openUrl(HANDBRAKE_URL));
+    $('#modal').addEventListener('click', e => { if (e.target === e.currentTarget) Codec.close(); });
+  },
+
+  togglePop(id) { const p = $('#' + id), open = !p.classList.contains('open'); this.closePops(); if (open) p.classList.add('open'); },
+  closePops() { $$('.pop.open').forEach(p => p.classList.remove('open')); },
+  toggleDrawer(force) {
+    const d = $('#drawer'), open = force ?? !d.classList.contains('open');
+    d.classList.toggle('open', open); $('#btn-drawer').classList.toggle('on', open);
+    if (open) { this.renderDrawer(); this.showUi(); }
+  },
+  renderDrawer() {
+    const body = $('#drawer-body'); body.textContent = '';
+    this.visible().forEach(c => {
+      const sec = document.createElement('div'); sec.className = 'dl-screen';
+      sec.innerHTML = `<h4>${t('zone.title', { n: c.n + 1 })}<span class="sp"></span>
+        <button class="mini-btn" data-pick="replace" data-screen="${c.n}" title="${t('screen.change')}">${icon('swap')}</button>
+        <button class="mini-btn" data-pick="add" data-screen="${c.n}" title="${t('screen.add')}">${icon('plus')}</button></h4>`;
+      c.list.forEach((it, k) => {
+        const m = Probe.get(it), b = document.createElement('button');
+        b.className = 'dl-item' + (k === c.index ? ' now' : ''); b.dataset.screen = c.n; b.dataset.jump = k;
+        b.innerHTML = `<span class="no">${k + 1}</span><span class="thumb"></span><span class="name"></span><span class="dur"></span>`;
+        const nm = $('.name', b); nm.textContent = it.name; nm.title = it.path || it.name;
+        $('.dur', b).textContent = m.dur ? fmt(m.dur) : '';
+        if (m.thumb) $('.thumb', b).style.backgroundImage = `url(${m.thumb})`;
+        sec.append(b);
+      });
+      body.append(sec);
+    });
+  },
+  onTrackChange() { if ($('#drawer').classList.contains('open')) this.renderDrawer(); },
+
+  toast(msg) {
+    const el = $('#toast'); $('span', el).textContent = msg; el.classList.add('show');
+    clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+  },
+
+  setPausedAll(p) {
+    this.pausedAll = p;
+    this.controllers.forEach(c => { if (!c.cell.hidden) c.setPaused(p); });
+    this.bgm.setPaused(p);
+    this.syncPlayAllBtn(); this.toast(t(p ? 'toast.paused' : 'toast.playing')); this.showUi();
+  },
+  syncPlayAllBtn() { const b = $('#btn-playall'); setIcon(b, this.pausedAll ? 'play' : 'pause'); b.title = t(this.pausedAll ? 'player.playAll' : 'player.pauseAll'); },
+  restartAll() { this.visible().forEach(c => c.restart()); if (this.bgm.list.length) this.bgm.play(0); this.toast(t('toast.restart')); },
+  setRate(r) { this.rate = r; $('#speed').value = String(r); this.controllers.forEach(c => c.applyRate()); this.toast(t('toast.speed', { x: r })); },
+  setSolo(i) { this.solo = i; this.controllers.forEach(c => c.syncAudio()); this.toast(i === null ? t('toast.soloOff') : t('toast.solo', { n: i + 1 })); },
+  setMax(i, silent = false) {
+    this.maxed = i;
+    $('#player-grid').classList.toggle('solo', i !== null);
+    this.controllers.forEach(c => { c.cell.classList.toggle('is-max', c.n === i); c.el.max.classList.toggle('on', c.n === i); c.el.max.title = t(c.n === i ? 'screen.restore' : 'screen.max'); setIcon(c.el.max, c.n === i ? 'compress' : 'max'); });
+    if (!silent) this.showUi();
+  },
+  setMasterMute(m) { this.masterMuted = m; this.syncMasterUI(); this.controllers.forEach(c => c.syncAudio()); },
+  setMasterVolume(v) { this.masterVolume = clamp01(v); if (this.masterVolume > 0) this.masterMuted = false; this.syncMasterUI(); this.controllers.forEach(c => c.syncAudio()); },
+  syncMasterUI() {
+    const off = this.masterMuted || this.masterVolume === 0, btn = $('#btn-master-mute');
+    setIcon(btn, off ? 'vol-off' : 'vol-high'); btn.classList.toggle('is-muted', off);
+    $('#master-vol').value = this.masterMuted ? 0 : Math.round(this.masterVolume * 100);
+  },
+  toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  }
+};
+
+app.init();
+</script>
+</body>
+</html>

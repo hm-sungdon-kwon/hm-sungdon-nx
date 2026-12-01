@@ -1,0 +1,14 @@
+{
+  "name": "pixio-video-player",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "build:html": "python scripts/build_standalone.py",
+    "test:html": "python tests/test_player.py"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0"
+  }
+}
