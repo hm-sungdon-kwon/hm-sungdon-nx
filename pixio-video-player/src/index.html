@@ -126,7 +126,7 @@ a{color:var(--accent)}
 #player-grid{position:absolute;inset:0;display:grid;gap:0;background:#000}
 #player-grid.solo .screen{display:none}
 #player-grid.solo .screen.is-max{display:block;grid-area:1/1/-1/-1}
-.screen{position:relative;min-width:0;min-height:0;overflow:hidden;background:#000}
+.screen{position:relative;min-width:0;min-height:0;overflow:hidden;background:#000;container-type:inline-size}
 .screen.drag-src{opacity:.5}
 .screen.drop-target,.screen.over{box-shadow:inset 0 0 0 4px var(--accent)}
 .screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:var(--op,center);opacity:0;pointer-events:none;background:#000}
@@ -202,9 +202,15 @@ video::-webkit-media-controls{display:none!important}
 .bar::before{content:"";position:absolute;left:0;right:0;top:5px;height:4px;border-radius:2px;background:rgba(255,255,255,.22)}
 .bar i{position:absolute;left:0;top:5px;height:4px;width:100%;border-radius:2px;background:var(--accent);transform:scaleX(0);transform-origin:left;will-change:transform}
 .bar:hover::before,.bar:hover i{top:4px;height:6px}
-.bar .tip{position:absolute;bottom:16px;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.8);font:11px Consolas,ui-monospace,monospace;color:#fff;transform:translateX(-50%);opacity:0;pointer-events:none}
-.bar:hover .tip{opacity:1}
-@media (max-width:1100px){.vbox .vol-slider{display:none}.vtitle{display:none}}
+.pv{position:absolute;bottom:18px;left:0;display:block;transform:translateX(-50%);opacity:0;pointer-events:none;transition:opacity .12s}
+.pv.show{opacity:1}
+#player-grid .screen .pv video{position:static;display:block;width:160px;height:90px;opacity:1;object-fit:contain;object-position:center;background:#000;border:1px solid rgba(255,255,255,.3);border-radius:4px}
+.pv span{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);padding:1px 6px;border-radius:4px;background:rgba(0,0,0,.75);font:11px Consolas,ui-monospace,monospace;color:#fff;white-space:nowrap}
+.s-rate{height:26px;min-width:0;padding:0 4px;border-radius:13px;background:rgba(0,0,0,.45);border-color:rgba(255,255,255,.15);color:#fff;font-size:12px}
+.flash{position:absolute;left:50%;top:50%;z-index:4;display:flex;align-items:center;justify-content:center;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:28px;opacity:0;pointer-events:none;transition:opacity .45s}
+.flash.show{opacity:1;transition:none}
+@container (max-width:640px){.vbox .vol-slider{display:none}}
+@container (max-width:520px){.s-change,.s-add,.vtitle{display:none}}
 
 .vol-slider{-webkit-appearance:none;appearance:none;width:88px;height:4px;margin:0;border-radius:2px;background:rgba(255,255,255,.25);outline:none;cursor:pointer}
 .vol-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 4px rgba(0,0,0,.6)}
@@ -239,6 +245,8 @@ video::-webkit-media-controls{display:none!important}
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 4v16M20 4l-12 8 12 8z" fill="currentColor"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M18 4v16M4 4l12 8-12 8z" fill="currentColor"/></symbol>
+  <symbol id="i-frame-back" viewBox="0 0 24 24"><path d="M15 6l-9 6 9 6z" fill="currentColor"/><path d="M19 5v14"/></symbol>
+  <symbol id="i-frame-fwd" viewBox="0 0 24 24"><path d="M9 6l9 6-9 6z" fill="currentColor"/><path d="M5 5v14"/></symbol>
   <symbol id="i-restart" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/></symbol>
   <symbol id="i-vol-high" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6"/><path d="M19.5 6a8 8 0 0 1 0 12"/></symbol>
   <symbol id="i-vol-low" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6"/></symbol>
@@ -337,7 +345,7 @@ video::-webkit-media-controls{display:none!important}
       <button id="btn-gather" class="round glass ctrl" data-tip="player.gather"><svg class="ic"><use href="#i-gather"/></svg></button>
       <div class="pill glass ctrl" data-tip="player.speed">
         <span class="pill-label" data-i18n="player.speed"></span>
-        <select id="speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+        <select id="speed"></select>
       </div>
     </div>
     <div class="ov-group">
@@ -395,7 +403,7 @@ video::-webkit-media-controls{display:none!important}
 
 <script>
 'use strict';
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.1.0';
 
 /* ===================== i18n ===================== */
 const I18N = {
@@ -410,12 +418,12 @@ const I18N = {
     'probe.checking':'확인 중','probe.error':'재생 불가','probe.novideo':'영상 코덱 미지원',
     'session.found':'지난번 재생 목록이 있습니다 ({n}개 파일)','session.restore':'불러오기','session.dismiss':'새로 시작','session.missing':'{n}개 파일은 찾을 수 없어 제외했습니다',
     'btn.start':'재생 시작','btn.back':'설정으로 돌아가기',
-    'player.layout':'화면 분할 변경','player.playAll':'모두 재생','player.pauseAll':'모두 일시정지','player.restart':'모두 처음부터','player.gather':'영상 가운데로 붙이기','player.speed':'배속','player.videos':'영상 음량','player.bgm':'배경음악','player.playlist':'재생 목록','player.help':'단축키','player.fs':'전체화면','player.exitFs':'전체화면 종료',
-    'screen.prev':'이전 영상','screen.next':'다음 영상','screen.play':'재생','screen.pause':'일시정지','screen.mute':'소리 끄기/켜기','screen.solo':'이 화면 소리만 듣기','screen.max':'이 화면 크게 보기','screen.restore':'원래 크기로','screen.empty':'영상 추가','screen.change':'영상 교체','screen.add':'영상 추가',
+    'player.layout':'화면 분할 변경','player.playAll':'모두 재생','player.pauseAll':'모두 일시정지','player.restart':'모두 처음부터','player.gather':'영상 가운데로 붙이기','player.speed':'전체 배속','player.videos':'영상 음량','player.bgm':'배경음악','player.playlist':'재생 목록','player.help':'단축키','player.fs':'전체화면','player.exitFs':'전체화면 종료',
+    'screen.prev':'이전 영상','screen.next':'다음 영상','screen.play':'재생','screen.pause':'일시정지','screen.mute':'소리 끄기/켜기','screen.solo':'이 화면 소리만 듣기','screen.max':'이 화면 크게 보기','screen.restore':'원래 크기로','screen.empty':'영상 추가','screen.change':'영상 교체','screen.add':'영상 추가','screen.frameBack':'이전 프레임','screen.frameFwd':'다음 프레임','screen.speed':'이 화면 배속',
     'notice.skipped':'"{f}" 파일은 재생할 수 없어 건너뜁니다.','notice.none':'재생할 수 있는 영상이 없습니다.','notice.autoplay':'브라우저가 자동 재생을 막았습니다. 화면을 클릭하면 재생됩니다.','notice.why':'원인 보기','notice.opened':'화면 1에 {n}개 영상을 열었습니다',
-    'toast.layout':'{l}','toast.speed':'{x}배속','toast.paused':'일시정지','toast.playing':'재생','toast.restart':'처음부터 재생','toast.solo':'화면 {n} 소리만 듣기','toast.soloOff':'모든 화면 소리','toast.gatherOn':'영상을 가운데로 붙였습니다','toast.gatherOff':'영상을 각 화면 중앙에 배치했습니다',
-    'help.title':'단축키','k.space':'모두 재생 / 일시정지','k.f':'전체화면','k.m':'영상 소리 끄기','k.arrows':'모든 화면 5초 이동','k.updown':'영상 음량','k.n':'모든 화면 다음 영상','k.r':'모두 처음부터','k.g':'영상 가운데로 붙이기','k.p':'재생 목록 열기','k.l':'화면 분할 메뉴','k.num':'해당 화면 크게 보기','k.esc':'닫기 / 원래 크기','k.help':'이 도움말',
-    'help.mouse':'클릭: 컨트롤 표시 · 더블클릭: 전체화면 · 화면 끌어다 놓기: 위치 교환 · 진행 막대 클릭: 이동',
+    'toast.layout':'{l}','toast.speed':'전체 {x}배속','toast.speedScreen':'화면 {n} {x}배속','toast.paused':'일시정지','toast.playing':'재생','toast.restart':'처음부터 재생','toast.solo':'화면 {n} 소리만 듣기','toast.soloOff':'모든 화면 소리','toast.gatherOn':'영상을 가운데로 붙였습니다','toast.gatherOff':'영상을 각 화면 중앙에 배치했습니다',
+    'help.title':'단축키','k.space':'모두 재생 / 일시정지','k.f':'전체화면','k.m':'영상 소리 끄기','k.arrows':'모든 화면 5초 이동','k.updown':'영상 음량','k.n':'모든 화면 다음 영상','k.r':'모두 처음부터','k.g':'영상 가운데로 붙이기','k.p':'재생 목록 열기','k.l':'화면 분할 메뉴','k.num':'해당 화면 크게 보기','k.frame':'한 프레임 이동 (일시정지)','k.esc':'닫기 / 전체화면 종료 / 원래 크기','k.help':'이 도움말',
+    'help.mouse':'클릭: 그 화면 일시정지 / 재생 (컨트롤이 떠 있으면 먼저 컨트롤만 숨김) · 마우스 움직임: 컨트롤 표시 · 더블클릭: 전체화면 / 해제 · 진행 막대에 마우스: 미리보기 · 화면 끌어다 놓기: 위치 교환',
     'codec.title':'이 파일은 재생할 수 없습니다','codec.container':'파일 형식','codec.video':'영상 코덱','codec.audio':'오디오 코덱','codec.unknown':'알 수 없음','codec.none':'없음','codec.ok':'지원됨',
     'codec.msg.hevc':'HEVC(H.265) 영상입니다. 스마트폰 촬영본에 흔한 형식으로, Windows에는 Microsoft Store의 "HEVC 비디오 확장"을 설치해야 재생됩니다 (유료, 약 1,500원). 설치 후 "다시 확인"을 누르세요. 구매하지 않으려면 H.264로 변환하면 됩니다.',
     'codec.msg.av1':'AV1 영상입니다. Microsoft Store의 "AV1 Video Extension"(무료)을 설치하면 재생됩니다. 설치 후 "다시 확인"을 누르세요.',
@@ -440,12 +448,12 @@ const I18N = {
     'probe.checking':'Checking','probe.error':'Can’t play','probe.novideo':'Video codec not supported',
     'session.found':'Last playlists are available ({n} files)','session.restore':'Restore','session.dismiss':'Start fresh','session.missing':'{n} file(s) were not found and were left out',
     'btn.start':'Start playback','btn.back':'Back to setup',
-    'player.layout':'Change layout','player.playAll':'Play all','player.pauseAll':'Pause all','player.restart':'Restart all','player.gather':'Pull videos together','player.speed':'Speed','player.videos':'Video volume','player.bgm':'Background music','player.playlist':'Playlists','player.help':'Shortcuts','player.fs':'Fullscreen','player.exitFs':'Exit fullscreen',
-    'screen.prev':'Previous video','screen.next':'Next video','screen.play':'Play','screen.pause':'Pause','screen.mute':'Mute / unmute','screen.solo':'Hear this screen only','screen.max':'Maximize this screen','screen.restore':'Restore size','screen.empty':'Add videos','screen.change':'Replace videos','screen.add':'Add videos',
+    'player.layout':'Change layout','player.playAll':'Play all','player.pauseAll':'Pause all','player.restart':'Restart all','player.gather':'Pull videos together','player.speed':'Speed (all)','player.videos':'Video volume','player.bgm':'Background music','player.playlist':'Playlists','player.help':'Shortcuts','player.fs':'Fullscreen','player.exitFs':'Exit fullscreen',
+    'screen.prev':'Previous video','screen.next':'Next video','screen.play':'Play','screen.pause':'Pause','screen.mute':'Mute / unmute','screen.solo':'Hear this screen only','screen.max':'Maximize this screen','screen.restore':'Restore size','screen.empty':'Add videos','screen.change':'Replace videos','screen.add':'Add videos','screen.frameBack':'Previous frame','screen.frameFwd':'Next frame','screen.speed':'Speed (this screen)',
     'notice.skipped':'Skipped "{f}" — it can’t be played.','notice.none':'No playable videos.','notice.autoplay':'Autoplay was blocked. Click the screen to play.','notice.why':'Why?','notice.opened':'Opened {n} video(s) on screen 1',
-    'toast.layout':'{l}','toast.speed':'{x}× speed','toast.paused':'Paused','toast.playing':'Playing','toast.restart':'Restarted','toast.solo':'Hearing screen {n} only','toast.soloOff':'Hearing all screens','toast.gatherOn':'Videos pulled together','toast.gatherOff':'Videos centered in each screen',
-    'help.title':'Keyboard shortcuts','k.space':'Play / pause all','k.f':'Fullscreen','k.m':'Mute videos','k.arrows':'Seek all ±5 s','k.updown':'Video volume','k.n':'Next video on all screens','k.r':'Restart all','k.g':'Pull videos together','k.p':'Open playlists','k.l':'Layout menu','k.num':'Maximize that screen','k.esc':'Close / restore','k.help':'This help',
-    'help.mouse':'Click: show controls · Double-click: fullscreen · Drag a screen: swap positions · Click the bar: seek',
+    'toast.layout':'{l}','toast.speed':'All screens {x}×','toast.speedScreen':'Screen {n}: {x}×','toast.paused':'Paused','toast.playing':'Playing','toast.restart':'Restarted','toast.solo':'Hearing screen {n} only','toast.soloOff':'Hearing all screens','toast.gatherOn':'Videos pulled together','toast.gatherOff':'Videos centered in each screen',
+    'help.title':'Keyboard shortcuts','k.space':'Play / pause all','k.f':'Fullscreen','k.m':'Mute videos','k.arrows':'Seek all ±5 s','k.updown':'Video volume','k.n':'Next video on all screens','k.r':'Restart all','k.g':'Pull videos together','k.p':'Open playlists','k.l':'Layout menu','k.num':'Maximize that screen','k.frame':'Step one frame (pauses)','k.esc':'Close / exit fullscreen / restore','k.help':'This help',
+    'help.mouse':'Click: pause / play that screen (hides the controls first if shown) · Move the mouse: show controls · Double-click: fullscreen on / off · Hover the bar: preview · Drag a screen: swap positions',
     'codec.title':'This file can’t be played','codec.container':'Container','codec.video':'Video codec','codec.audio':'Audio codec','codec.unknown':'Unknown','codec.none':'None','codec.ok':'Supported',
     'codec.msg.hevc':'This is an HEVC (H.265) video, common for phone recordings. Windows needs the "HEVC Video Extensions" from the Microsoft Store (paid, about $0.99). After installing, press "Check again". Otherwise convert it to H.264.',
     'codec.msg.av1':'This is an AV1 video. Install the free "AV1 Video Extension" from the Microsoft Store, then press "Check again".',
@@ -470,12 +478,12 @@ const I18N = {
     'probe.checking':'检查中','probe.error':'无法播放','probe.novideo':'不支持的视频编码',
     'session.found':'有上次的播放列表（{n} 个文件）','session.restore':'恢复','session.dismiss':'重新开始','session.missing':'{n} 个文件未找到，已排除',
     'btn.start':'开始播放','btn.back':'返回设置',
-    'player.layout':'更改分割','player.playAll':'全部播放','player.pauseAll':'全部暂停','player.restart':'全部重播','player.gather':'视频向中间靠拢','player.speed':'倍速','player.videos':'视频音量','player.bgm':'背景音乐','player.playlist':'播放列表','player.help':'快捷键','player.fs':'全屏','player.exitFs':'退出全屏',
-    'screen.prev':'上一个','screen.next':'下一个','screen.play':'播放','screen.pause':'暂停','screen.mute':'静音 / 取消','screen.solo':'只听此画面','screen.max':'放大此画面','screen.restore':'恢复大小','screen.empty':'添加视频','screen.change':'更换视频','screen.add':'添加视频',
+    'player.layout':'更改分割','player.playAll':'全部播放','player.pauseAll':'全部暂停','player.restart':'全部重播','player.gather':'视频向中间靠拢','player.speed':'全部倍速','player.videos':'视频音量','player.bgm':'背景音乐','player.playlist':'播放列表','player.help':'快捷键','player.fs':'全屏','player.exitFs':'退出全屏',
+    'screen.prev':'上一个','screen.next':'下一个','screen.play':'播放','screen.pause':'暂停','screen.mute':'静音 / 取消','screen.solo':'只听此画面','screen.max':'放大此画面','screen.restore':'恢复大小','screen.empty':'添加视频','screen.change':'更换视频','screen.add':'添加视频','screen.frameBack':'上一帧','screen.frameFwd':'下一帧','screen.speed':'此画面倍速',
     'notice.skipped':'已跳过“{f}”，无法播放。','notice.none':'没有可播放的视频。','notice.autoplay':'浏览器阻止了自动播放，点击画面即可播放。','notice.why':'查看原因','notice.opened':'已在画面 1 打开 {n} 个视频',
-    'toast.layout':'{l}','toast.speed':'{x}× 倍速','toast.paused':'已暂停','toast.playing':'播放中','toast.restart':'已重播','toast.solo':'只听画面 {n}','toast.soloOff':'所有画面声音','toast.gatherOn':'视频已向中间靠拢','toast.gatherOff':'视频已居中于各画面',
-    'help.title':'快捷键','k.space':'全部播放 / 暂停','k.f':'全屏','k.m':'视频静音','k.arrows':'全部快进/快退 5 秒','k.updown':'视频音量','k.n':'全部下一个','k.r':'全部重播','k.g':'视频向中间靠拢','k.p':'打开播放列表','k.l':'分割菜单','k.num':'放大对应画面','k.esc':'关闭 / 恢复','k.help':'本帮助',
-    'help.mouse':'单击：显示控件 · 双击：全屏 · 拖动画面：交换位置 · 点击进度条：跳转',
+    'toast.layout':'{l}','toast.speed':'全部 {x}× 倍速','toast.speedScreen':'画面 {n} {x}× 倍速','toast.paused':'已暂停','toast.playing':'播放中','toast.restart':'已重播','toast.solo':'只听画面 {n}','toast.soloOff':'所有画面声音','toast.gatherOn':'视频已向中间靠拢','toast.gatherOff':'视频已居中于各画面',
+    'help.title':'快捷键','k.space':'全部播放 / 暂停','k.f':'全屏','k.m':'视频静音','k.arrows':'全部快进/快退 5 秒','k.updown':'视频音量','k.n':'全部下一个','k.r':'全部重播','k.g':'视频向中间靠拢','k.p':'打开播放列表','k.l':'分割菜单','k.num':'放大对应画面','k.frame':'逐帧移动（暂停）','k.esc':'关闭 / 退出全屏 / 恢复','k.help':'本帮助',
+    'help.mouse':'单击：暂停 / 播放该画面（显示控件时先隐藏控件）· 移动鼠标：显示控件 · 双击：全屏 / 退出 · 悬停进度条：预览 · 拖动画面：交换位置',
     'codec.title':'无法播放此文件','codec.container':'文件格式','codec.video':'视频编码','codec.audio':'音频编码','codec.unknown':'未知','codec.none':'无','codec.ok':'支持',
     'codec.msg.hevc':'这是 HEVC (H.265) 视频，手机拍摄常见。Windows 需要从 Microsoft Store 安装“HEVC 视频扩展”（付费，约 ¥7）。安装后点击“重新检查”。不想购买可转换为 H.264。',
     'codec.msg.av1':'这是 AV1 视频。从 Microsoft Store 安装免费的“AV1 Video Extension”后点击“重新检查”。',
@@ -500,12 +508,12 @@ const I18N = {
     'probe.checking':'確認中','probe.error':'再生不可','probe.novideo':'映像コーデック非対応',
     'session.found':'前回のプレイリストがあります（{n}件）','session.restore':'読み込む','session.dismiss':'新規に開始','session.missing':'{n}件は見つからなかったため除外しました',
     'btn.start':'再生開始','btn.back':'設定に戻る',
-    'player.layout':'分割を変更','player.playAll':'すべて再生','player.pauseAll':'すべて一時停止','player.restart':'すべて最初から','player.gather':'映像を中央に寄せる','player.speed':'速度','player.videos':'動画の音量','player.bgm':'BGM','player.playlist':'プレイリスト','player.help':'ショートカット','player.fs':'全画面','player.exitFs':'全画面を終了',
-    'screen.prev':'前の動画','screen.next':'次の動画','screen.play':'再生','screen.pause':'一時停止','screen.mute':'ミュート切替','screen.solo':'この画面の音だけ','screen.max':'この画面を拡大','screen.restore':'元のサイズ','screen.empty':'動画を追加','screen.change':'動画を入れ替え','screen.add':'動画を追加',
+    'player.layout':'分割を変更','player.playAll':'すべて再生','player.pauseAll':'すべて一時停止','player.restart':'すべて最初から','player.gather':'映像を中央に寄せる','player.speed':'全体の速度','player.videos':'動画の音量','player.bgm':'BGM','player.playlist':'プレイリスト','player.help':'ショートカット','player.fs':'全画面','player.exitFs':'全画面を終了',
+    'screen.prev':'前の動画','screen.next':'次の動画','screen.play':'再生','screen.pause':'一時停止','screen.mute':'ミュート切替','screen.solo':'この画面の音だけ','screen.max':'この画面を拡大','screen.restore':'元のサイズ','screen.empty':'動画を追加','screen.change':'動画を入れ替え','screen.add':'動画を追加','screen.frameBack':'前のフレーム','screen.frameFwd':'次のフレーム','screen.speed':'この画面の速度',
     'notice.skipped':'「{f}」は再生できないためスキップしました。','notice.none':'再生できる動画がありません。','notice.autoplay':'自動再生がブロックされました。画面をクリックすると再生します。','notice.why':'原因を見る','notice.opened':'画面 1 に {n} 件の動画を開きました',
-    'toast.layout':'{l}','toast.speed':'{x}倍速','toast.paused':'一時停止','toast.playing':'再生','toast.restart':'最初から再生','toast.solo':'画面 {n} の音だけ','toast.soloOff':'すべての画面の音','toast.gatherOn':'映像を中央に寄せました','toast.gatherOff':'映像を各画面の中央に配置しました',
-    'help.title':'ショートカット','k.space':'すべて再生 / 一時停止','k.f':'全画面','k.m':'動画をミュート','k.arrows':'すべて5秒移動','k.updown':'動画の音量','k.n':'すべて次の動画','k.r':'すべて最初から','k.g':'映像を中央に寄せる','k.p':'プレイリストを開く','k.l':'分割メニュー','k.num':'その画面を拡大','k.esc':'閉じる / 元に戻す','k.help':'このヘルプ',
-    'help.mouse':'クリック：操作表示 · ダブルクリック：全画面 · 画面をドラッグ：位置交換 · バーをクリック：シーク',
+    'toast.layout':'{l}','toast.speed':'全画面 {x}倍速','toast.speedScreen':'画面 {n} {x}倍速','toast.paused':'一時停止','toast.playing':'再生','toast.restart':'最初から再生','toast.solo':'画面 {n} の音だけ','toast.soloOff':'すべての画面の音','toast.gatherOn':'映像を中央に寄せました','toast.gatherOff':'映像を各画面の中央に配置しました',
+    'help.title':'ショートカット','k.space':'すべて再生 / 一時停止','k.f':'全画面','k.m':'動画をミュート','k.arrows':'すべて5秒移動','k.updown':'動画の音量','k.n':'すべて次の動画','k.r':'すべて最初から','k.g':'映像を中央に寄せる','k.p':'プレイリストを開く','k.l':'分割メニュー','k.num':'その画面を拡大','k.frame':'1フレーム移動（一時停止）','k.esc':'閉じる / 全画面終了 / 元に戻す','k.help':'このヘルプ',
+    'help.mouse':'クリック：その画面を一時停止 / 再生（操作表示中はまず操作だけ非表示）· マウス移動：操作表示 · ダブルクリック：全画面 / 解除 · バーにマウス：プレビュー · 画面をドラッグ：位置交換',
     'codec.title':'このファイルは再生できません','codec.container':'ファイル形式','codec.video':'映像コーデック','codec.audio':'音声コーデック','codec.unknown':'不明','codec.none':'なし','codec.ok':'対応',
     'codec.msg.hevc':'HEVC (H.265) の動画です。スマートフォン撮影に多い形式で、Windows では Microsoft Store の「HEVC ビデオ拡張機能」（有料、約120円）が必要です。インストール後「再確認」を押してください。購入しない場合は H.264 に変換してください。',
     'codec.msg.av1':'AV1 の動画です。Microsoft Store の無料「AV1 Video Extension」をインストール後「再確認」を押してください。',
@@ -539,7 +547,8 @@ const Native = (() => {
       const r = await T.dialog.open({ multiple: true, filters: [{ name, extensions: exts }] });
       return r ? (Array.isArray(r) ? r : [r]) : [];
     },
-    openUrl: u => (T.opener ? T.opener.openUrl(u) : Promise.reject(new Error('opener unavailable')))
+    openUrl: u => (T.opener ? T.opener.openUrl(u) : Promise.reject(new Error('opener unavailable'))),
+    win: T.window && T.window.getCurrentWindow ? T.window.getCurrentWindow() : null
   };
 })();
 const IS_APP = !!Native;
@@ -548,6 +557,10 @@ const IS_APP = !!Native;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const UI_HIDE_MS = 3000;
+const CLICK_MS = 250;          // 이 시간 안에 두 번째 클릭이 오면 더블클릭(전체화면)으로 보고 일시정지는 하지 않음
+const MOVE_PX = 12;            // 컨트롤이 숨은 뒤 이만큼 마우스가 움직여야 다시 표시 (클릭할 때 손떨림 무시)
+const RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+const rateOptions = () => RATES.map(r => `<option value="${r}">${r}×</option>`).join('');
 const MAX_SCREENS = 6;
 const LAYOUTS = { l1:['a'], l2h:['ab'], l2v:['a','b'], l3h:['abc'], l3t:['aa','bc'], l3b:['ab','cc'], l3l:['ab','ac'], l4h:['abcd'], l4:['ab','cd'], l6:['abc','def'] };
 const LCOUNT = id => new Set(LAYOUTS[id].join('')).size;
@@ -571,6 +584,7 @@ const fmt = s => {
   const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = Math.floor(s % 60);
   return (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
 };
+const fmtP = s => { if (!isFinite(s) || s < 0) s = 0; return fmt(s) + '.' + String(Math.floor((s % 1) * 100)).padStart(2, '0'); };
 const extOf = n => (n.match(/\.([^./\\]+)$/) || ['', ''])[1].toLowerCase();
 const baseName = p => p.split(/[\\/]/).pop();
 const hasFiles = e => !!e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
@@ -595,6 +609,26 @@ const Settings = {
   key: 'pixio.player.settings.v2',
   load() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch { return {}; } },
   save(obj) { try { localStorage.setItem(this.key, JSON.stringify({ ...this.load(), ...obj })); } catch {} }
+};
+
+/* 전체화면: 앱은 창 자체를 전체화면으로(WebView2의 HTML 전체화면은 창을 채우지 못함), 브라우저는 Fullscreen API */
+const Fs = {
+  on: false,
+  get active() { return Native && Native.win ? this.on : !!document.fullscreenElement; },
+  async set(on) {
+    if (Native && Native.win) {
+      try { await Native.win.setFullscreen(on); this.on = on; app.syncFsBtn(); return; }
+      catch (e) { console.warn('setFullscreen', e); }
+    }
+    if (on && !document.fullscreenElement) await document.documentElement.requestFullscreen?.().catch(() => {});
+    else if (!on && document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+  },
+  toggle() { return this.set(!this.active); },
+  async sync() {
+    if (!(Native && Native.win)) return;
+    try { this.on = await Native.win.isFullscreen(); } catch {}
+    app.syncFsBtn();
+  }
 };
 
 /* 사전 확인: 재생 가능 여부·길이·썸네일, 앱에서는 코덱 정보까지 */
@@ -730,17 +764,21 @@ class PlayerController {
     cell.insertAdjacentHTML('beforeend', `
       <div class="ph" hidden><button class="btn ctrl" data-action="addfile">${icon('plus')}<span></span></button><input type="file" multiple accept="video/*" hidden></div>
       <div class="notice"><span></span><button hidden></button></div>
+      <div class="flash">${icon('pause')}</div>
       <div class="video-ui ctrl">
         <div class="vtitle"></div>
         <div class="vrow">
           <div class="vgrp">
             <button class="mini-btn s-prev">${icon('prev')}</button>
+            <button class="mini-btn s-fback">${icon('frame-back')}</button>
             <button class="mini-btn s-play">${icon('pause')}</button>
+            <button class="mini-btn s-ffwd">${icon('frame-fwd')}</button>
             <button class="mini-btn s-next">${icon('next')}</button>
             <button class="mini-btn s-change">${icon('swap')}</button>
             <button class="mini-btn s-add">${icon('plus')}</button>
           </div>
           <div class="vgrp">
+            <select class="s-rate">${rateOptions()}</select>
             <div class="vbox">
               <button class="mini-btn s-mute">${icon('vol-high')}</button>
               <input type="range" min="0" max="100" value="100" class="vol-slider s-vol">
@@ -750,22 +788,27 @@ class PlayerController {
             <span class="time">-00:00</span>
           </div>
         </div>
-        <div class="bar"><i></i><span class="tip"></span></div>
+        <div class="bar"><i></i><div class="pv"><video muted playsinline preload="metadata" disablepictureinpicture></video><span></span></div></div>
       </div>`);
     const q = s => $(s, cell);
     this.el = { ph: q('.ph'), phBtn: q('.ph .btn'), phInput: q('.ph input'), notice: q('.notice'), noticeTxt: q('.notice span'), noticeBtn: q('.notice button'), title: q('.vtitle'),
-      prev: q('.s-prev'), play: q('.s-play'), next: q('.s-next'), change: q('.s-change'), add: q('.s-add'), mute: q('.s-mute'), vol: q('.s-vol'), solo: q('.s-solo'), max: q('.s-max'), time: q('.time'), bar: q('.bar'), fill: q('.bar i'), tip: q('.bar .tip') };
+      prev: q('.s-prev'), fback: q('.s-fback'), play: q('.s-play'), ffwd: q('.s-ffwd'), next: q('.s-next'), rate: q('.s-rate'), flash: q('.flash'), pv: q('.pv'), pvVideo: q('.pv video'), pvTime: q('.pv span'), change: q('.s-change'), add: q('.s-add'), mute: q('.s-mute'), vol: q('.s-vol'), solo: q('.s-solo'), max: q('.s-max'), time: q('.time'), bar: q('.bar'), fill: q('.bar i') };
 
     this.list = []; this.index = 0; this.loop = true; this.crossfade = false; this.fadeSec = 2;
     this.volume = 1; this.muted = false; this.paused = false; this.showElapsed = false;
     this.fading = false; this.fadeStart = 0; this.fadeP = 0; this.lastSec = -1; this.noticeTimer = 0;
+    this.rate = null;              // null이면 전체 배속을 따름
+    this.pvWant = -1; this.pvBusy = false; this.flashTimer = 0;
 
     const onEnded = e => { if (e.target === this.active) this.onEnded(); };
-    for (const v of [this.active, this.bg]) { v.addEventListener('ended', onEnded); v.addEventListener('error', e => this.onError(e.target)); }
+    for (const v of [this.active, this.bg]) { v.addEventListener('ended', onEnded); v.addEventListener('error', e => this.onError(e.target)); this.watchFrames(v); }
 
     this.el.prev.addEventListener('click', () => this.step(-1));
+    this.el.fback.addEventListener('click', () => { this.stepFrame(-1); app.syncPausedFromScreens(); });
+    this.el.ffwd.addEventListener('click', () => { this.stepFrame(1); app.syncPausedFromScreens(); });
+    this.el.rate.addEventListener('change', () => this.setRate(+this.el.rate.value));
     this.el.next.addEventListener('click', () => this.step(1));
-    this.el.play.addEventListener('click', () => this.setPaused(!this.paused));
+    this.el.play.addEventListener('click', () => { this.setPaused(!this.paused); app.syncPausedFromScreens(); });
     this.el.mute.addEventListener('click', () => this.toggleMute());
     this.el.vol.addEventListener('input', () => this.setVolume(this.el.vol.value / 100));
     this.el.solo.addEventListener('click', () => app.setSolo(app.solo === this.n ? null : this.n));
@@ -778,21 +821,27 @@ class PlayerController {
     this.el.noticeBtn.addEventListener('click', () => { if (this.badItem) Codec.open(this.badItem); });
 
     const ratio = e => { const r = this.el.bar.getBoundingClientRect(); return clamp01((e.clientX - r.left) / r.width); };
-    this.el.bar.addEventListener('pointerdown', e => { e.preventDefault(); this.el.bar.setPointerCapture(e.pointerId); this.seekRatio(ratio(e)); this.scrubbing = true; });
+    this.el.bar.addEventListener('pointerdown', e => { e.preventDefault(); this.el.bar.setPointerCapture(e.pointerId); this.seekRatio(ratio(e)); this.scrubbing = true; this.showPreview(ratio(e)); });
     this.el.bar.addEventListener('pointermove', e => {
-      const r = ratio(e), d = this.active.duration;
-      if (d && isFinite(d)) { this.el.tip.style.left = (r * 100) + '%'; this.el.tip.textContent = fmt(r * d); }
+      const r = ratio(e);
+      this.showPreview(r);
       if (this.scrubbing) this.seekRatio(r);
     });
-    const endScrub = () => { this.scrubbing = false; };
+    const endScrub = () => { this.scrubbing = false; if (!this.el.bar.matches(':hover')) this.hidePreview(); };
     this.el.bar.addEventListener('pointerup', endScrub); this.el.bar.addEventListener('pointercancel', endScrub);
+    this.el.bar.addEventListener('pointerleave', () => { if (!this.scrubbing) this.hidePreview(); });
+    // 미리보기용 영상: 진행 막대에 마우스를 올렸을 때만 불러옴
+    const pv = this.el.pvVideo; pv.muted = true;
+    pv.addEventListener('loadedmetadata', () => { this.pvBusy = false; if (this.pvWant >= 0) this.pvSeek(); });
+    pv.addEventListener('seeked', () => { this.pvBusy = false; if (this.pvWant >= 0 && Math.abs(pv.currentTime - this.pvWant) > 0.05) this.pvSeek(); });
+    pv.addEventListener('error', () => { this.pvBusy = false; });
     this.applyLang();
   }
 
   applyLang() {
     const e = this.el;
     e.phBtn.querySelector('span').textContent = t('screen.empty');
-    e.prev.title = t('screen.prev'); e.next.title = t('screen.next'); e.change.title = t('screen.change'); e.add.title = t('screen.add');
+    e.prev.title = t('screen.prev'); e.next.title = t('screen.next'); e.fback.title = t('screen.frameBack'); e.ffwd.title = t('screen.frameFwd'); e.rate.title = t('screen.speed'); e.change.title = t('screen.change'); e.add.title = t('screen.add');
     e.play.title = this.paused ? t('screen.play') : t('screen.pause');
     e.mute.title = t('screen.mute'); e.solo.title = t('screen.solo');
     e.max.title = app.maxed === this.n ? t('screen.restore') : t('screen.max');
@@ -831,7 +880,7 @@ class PlayerController {
 
   hasNext() { return this.loop || this.index + 1 < this.list.length; }
   nextIndex() { return (this.index + 1) % this.list.length; }
-  load(v, i) { v._item = this.list[i]; v.src = urlFor(v._item); }
+  load(v, i) { v._item = this.list[i]; v._fd = Infinity; v._lastMt = -1; v.src = urlFor(v._item); }
   unload(v) { if (v._item) { v._item = null; v.removeAttribute('src'); v.load(); } }
   layer(front, back) {
     front.style.transition = back.style.transition = 'none';
@@ -856,7 +905,62 @@ class PlayerController {
     if (p) { this.active.pause(); this.bg.pause(); }
     else { this.play(this.active); if (this.fading) this.play(this.bg); }
   }
-  applyRate() { this.active.playbackRate = this.bg.playbackRate = app.rate; }
+  get effRate() { return this.rate ?? app.rate; }
+  applyRate() {
+    const r = this.effRate;
+    // defaultPlaybackRate도 맞춰야 다음 영상(src 변경)에서 1배속으로 돌아가지 않음
+    for (const v of [this.active, this.bg]) { v.defaultPlaybackRate = r; v.playbackRate = r; }
+    this.el.rate.value = String(r);
+  }
+  setRate(r) { this.rate = r; this.applyRate(); app.toast(t('toast.speedScreen', { n: this.n + 1, x: r })); }
+
+  /* 프레임 단위 이동: 재생 중 실제로 표시된 프레임 간격(mediaTime 차이)의 최솟값으로 프레임 길이를 추정, 모르면 30fps */
+  watchFrames(v) {
+    if (!v.requestVideoFrameCallback) return;
+    const cb = (now, md) => {
+      if (!v.paused && !v.seeking && v._lastMt >= 0) { const d = md.mediaTime - v._lastMt; if (d > 0.004 && d < 0.2) v._fd = Math.min(v._fd ?? Infinity, d); }
+      v._lastMt = v.seeking ? -1 : md.mediaTime;
+      v.requestVideoFrameCallback(cb);
+    };
+    v.requestVideoFrameCallback(cb);
+  }
+  frameDur() { const f = this.active._fd; return f && isFinite(f) ? f : 1 / 30; }
+  stepFrame(dir) {
+    const v = this.active, d = v.duration;
+    if (!this.list.length || !d || !isFinite(d) || this.fading) return;
+    if (!this.paused) this.setPaused(true);
+    const fd = this.frameDur(), k = Math.floor(v.currentTime / fd + 1e-3) + dir;
+    // 프레임 구간의 가운데로 이동해야 반올림 오차로 같은 프레임에 머무는 일이 없음
+    v.currentTime = Math.max(0, Math.min(d - 0.001, (k + 0.5) * fd));
+    this.lastSec = -1;
+  }
+
+  /* 진행 막대 미리보기 */
+  showPreview(r) {
+    const it = this.active._item, d = this.active.duration;
+    if (!it || !d || !isFinite(d)) return;
+    const pv = this.el.pvVideo;
+    if (pv._item !== it) { pv._item = it; this.pvBusy = true; pv.src = urlFor(it); }
+    this.pvWant = clamp01(r) * d;
+    const w = this.el.bar.clientWidth, half = 81;
+    this.el.pv.style.left = Math.max(half, Math.min(w - half, r * w)) + 'px';
+    this.el.pvTime.textContent = fmt(this.pvWant);
+    this.el.pv.classList.add('show');
+    this.pvSeek();
+  }
+  pvSeek() {
+    const pv = this.el.pvVideo;
+    if (this.pvBusy || pv.readyState < 1) return;
+    this.pvBusy = true; pv.currentTime = this.pvWant;
+  }
+  hidePreview() { this.el.pv.classList.remove('show'); this.pvWant = -1; }
+  unloadPreview() { const pv = this.el.pvVideo; this.hidePreview(); if (pv._item) { pv._item = null; pv.removeAttribute('src'); pv.load(); } this.pvBusy = false; }
+
+  flash(name) {
+    const f = this.el.flash; setIcon(f, name);
+    f.classList.add('show'); clearTimeout(this.flashTimer);
+    this.flashTimer = setTimeout(() => f.classList.remove('show'), 350);
+  }
 
   onEnded() {
     if (!this.hasNext()) return;
@@ -911,8 +1015,9 @@ class PlayerController {
     const tt = v.currentTime, left = d - tt;
     if (uiOn) {
       this.el.fill.style.transform = `scaleX(${tt / d})`;
-      const sec = Math.floor(this.showElapsed ? tt : left);
-      if (sec !== this.lastSec) { this.lastSec = sec; this.el.time.textContent = this.showElapsed ? `${fmt(tt)} / ${fmt(d)}` : `-${fmt(left)}`; }
+      // 일시정지 중에는 프레임 이동을 확인할 수 있게 1/100초까지 표시
+      const precise = v.paused, sec = precise ? Math.floor(tt * 100) + 1e9 : Math.floor(this.showElapsed ? tt : left);
+      if (sec !== this.lastSec) { this.lastSec = sec; const f = precise ? fmtP : fmt; this.el.time.textContent = this.showElapsed ? `${f(tt)} / ${fmt(d)}` : `-${f(left)}`; }
     }
     if (this.fading) {
       this.fadeP = clamp01((now - this.fadeStart) / (this.fadeSec * 1000));
@@ -941,7 +1046,7 @@ class PlayerController {
     this.el.solo.classList.toggle('on', app.solo === this.n);
   }
 
-  stopMedia() { for (const v of [this.active, this.bg]) { v._item = null; v.pause(); v.removeAttribute('src'); v.load(); } this.fading = false; }
+  stopMedia() { for (const v of [this.active, this.bg]) { v._item = null; v.pause(); v.removeAttribute('src'); v.load(); } this.fading = false; this.unloadPreview(); }
   stop() { this.stopMedia(); clearTimeout(this.noticeTimer); this.list = []; }
 }
 
@@ -995,6 +1100,7 @@ const app = {
     for (const [id, key] of OPT_KEYS) if (typeof s[key] === 'boolean') $('#' + id).checked = s[key];
     if (s.fadeSec) $('#opt-fade-sec').value = s.fadeSec;
     this.layoutId = LAYOUTS[s.layout] ? s.layout : 'l1';
+    $('#speed').innerHTML = rateOptions(); $('#speed').value = '1';
     $$('.app-only').forEach(el => { el.hidden = !IS_APP; });
     this.initSetup(); this.initPlayer(); this.initModal();
     this.applyLang();
@@ -1004,6 +1110,7 @@ const app = {
 
   /* ---------- Native (app) ---------- */
   async initNative(s) {
+    if (Native.win) { window.addEventListener('resize', () => Fs.sync()); Fs.sync(); }
     // 더블클릭·연결 프로그램으로 열린 파일
     let launch = [];
     try { launch = await Native.invoke('launch_files'); } catch (e) { console.warn(e); }
@@ -1080,10 +1187,9 @@ const app = {
     const lo = id => `<button class="lo-btn ${id === this.layoutId ? 'on' : ''}" data-layout="${id}">${miniHtml(id)}<span class="lbl">${t(id)}</span></button>`;
     $('#lo-list').innerHTML = Object.keys(LAYOUTS).map(lo).join('');
     $('#pop-layout').innerHTML = Object.keys(LAYOUTS).map(lo).join('');
-    $('#keys').innerHTML = [['Space', 'k.space'], ['F', 'k.f'], ['M', 'k.m'], ['← →', 'k.arrows'], ['↑ ↓', 'k.updown'], ['N', 'k.n'], ['R', 'k.r'], ['G', 'k.g'], ['P', 'k.p'], ['L', 'k.l'], ['1–6', 'k.num'], ['Esc', 'k.esc'], ['?', 'k.help']]
+    $('#keys').innerHTML = [['Space', 'k.space'], ['F', 'k.f'], ['M', 'k.m'], ['← →', 'k.arrows'], ['↑ ↓', 'k.updown'], ['N', 'k.n'], ['R', 'k.r'], ['G', 'k.g'], ['P', 'k.p'], ['L', 'k.l'], ['1–6', 'k.num'], [', .', 'k.frame'], ['Esc', 'k.esc'], ['?', 'k.help']]
       .map(([k, d]) => `<kbd>${k}</kbd><span>${t(d)}</span>`).join('') + `<div class="m">${t('help.mouse')}</div>`;
-    setIcon($('#btn-fs'), document.fullscreenElement ? 'compress' : 'expand');
-    $('#btn-fs').title = t(document.fullscreenElement ? 'player.exitFs' : 'player.fs');
+    this.syncFsBtn();
     this.syncPlayAllBtn();
     if (this.zonesRendered) this.renderZones();
     this.controllers.forEach(c => c.applyLang());
@@ -1277,7 +1383,7 @@ const app = {
   opt() { return { loop: $('#opt-loop').checked, shuffle: $('#opt-shuffle').checked, crossfade: $('#opt-crossfade').checked, fadeSec: +$('#opt-fade-sec').value }; },
 
   startPlayback() {
-    if ($('#opt-fs').checked && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    if ($('#opt-fs').checked && !Fs.active) Fs.set(true);
     this.stopAll();
     this.masterMuted = $('#opt-mute-videos').checked; this.masterVolume = 1; this.solo = null; this.maxed = null; this.pausedAll = false; this.rate = 1;
     $('#speed').value = '1';
@@ -1339,7 +1445,7 @@ const app = {
     this.stopAll(); revokeAll();
     this.closePops(); $('#drawer').classList.remove('open');
     this.switchView('view-setup');
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (Fs.active) Fs.set(false);
     this.renderZones(); this.updateStart();
   },
   stopAll() { cancelAnimationFrame(this.rafId); this.controllers.forEach(c => c.stop()); this.controllers = []; this.bgm.stop(); clearTimeout(this.uiTimer); },
@@ -1347,7 +1453,7 @@ const app = {
     const step = now => { for (const c of this.controllers) if (!c.cell.hidden) c.tick(now, this.uiOn); this.rafId = requestAnimationFrame(step); };
     this.rafId = requestAnimationFrame(step);
   },
-  setUi(on) { this.uiOn = on; $('#view-player').classList.toggle('ui-on', on); if (!on) this.closePops(); },
+  setUi(on) { this.uiOn = on; $('#view-player').classList.toggle('ui-on', on); if (!on) { this.closePops(); this.moveAnchor = null; } },
   visible() { return this.controllers.filter(c => !c.cell.hidden); },
 
   initPlayer() {
@@ -1361,16 +1467,34 @@ const app = {
     const show = () => { this.setUi(true); clearTimeout(this.uiTimer); this.uiTimer = setTimeout(hide, UI_HIDE_MS); };
     this.showUi = show;
 
+    // 화면 클릭: 컨트롤이 떠 있으면 컨트롤만 숨기고, 숨어 있으면 그 화면을 일시정지 / 재생
+    // 더블클릭과 겹치지 않도록 첫 클릭은 CLICK_MS만큼 기다렸다가 처리
+    // 터치스크린은 마우스 이동이 없으므로 탭으로 컨트롤을 보이고 숨김 (일시정지는 컨트롤 버튼으로)
+    let clickTimer = 0, lastPointer = 'mouse';
+    view.addEventListener('pointerdown', e => { lastPointer = e.pointerType; }, true);
     view.addEventListener('click', e => {
       if (e.target.closest('.pop, .drawer')) return;
-      if (!e.target.closest('.ctrl')) this.closePops();
-      if (e.target.closest('button, input, select, .video-ui, .notice')) return;
-      show();
-      this.controllers.forEach(c => { if (c.list.length && !c.paused && c.active.paused && !c.active.ended) c.play(c.active); });
-      if (this.bgm.list.length && this.bgm.audio.paused && !this.pausedAll) this.bgm.audio.play().catch(() => {});
+      if (e.target.closest('button, input, select, .video-ui, .notice')) { if (!e.target.closest('.ctrl')) this.closePops(); return; }
+      if (e.detail > 1) { clearTimeout(clickTimer); return; }
+      // 자동 재생이 막혀 멈춰 있던 영상은 클릭으로 재생만 시작
+      const blocked = this.controllers.filter(c => !c.cell.hidden && c.list.length && !c.paused && c.active.paused && !c.active.ended && c.active.readyState >= 2);
+      const bgmBlocked = this.bgm.list.length && this.bgm.audio.paused && !this.bgm.audio.ended && this.bgm.audio.readyState >= 2 && !this.pausedAll;
+      if (blocked.length || bgmBlocked) { blocked.forEach(c => c.play(c.active)); if (bgmBlocked) this.bgm.audio.play().catch(() => {}); return; }
+      if (lastPointer === 'touch' && !this.uiOn) { show(); return; }
+      if (this.uiOn || $$('.pop.open').length || $('#drawer').classList.contains('open')) { this.closePops(); this.toggleDrawer(false); clearTimeout(this.uiTimer); this.setUi(false); return; }
+      const cell = e.target.closest('.screen');
+      clearTimeout(clickTimer);
+      clickTimer = setTimeout(() => this.onScreenClick(cell), CLICK_MS);
     });
-    view.addEventListener('dblclick', e => { if (e.target.closest('.ctrl, .notice')) return; this.toggleFullscreen(); });
-    view.addEventListener('pointermove', () => { const now = performance.now(); if (this.uiOn && now - lastMove > 250) { lastMove = now; show(); } });
+    view.addEventListener('dblclick', e => { clearTimeout(clickTimer); if (e.target.closest('.ctrl, .notice')) return; this.toggleFullscreen(); });
+    view.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
+      const now = performance.now();
+      if (this.uiOn) { if (now - lastMove > 250) { lastMove = now; show(); } return; }
+      // 숨은 상태에서는 MOVE_PX 이상 움직여야 표시 (클릭할 때의 작은 흔들림으로 컨트롤이 다시 뜨지 않게)
+      if (!this.moveAnchor) { this.moveAnchor = { x: e.clientX, y: e.clientY }; return; }
+      if (Math.hypot(e.clientX - this.moveAnchor.x, e.clientY - this.moveAnchor.y) >= MOVE_PX) { lastMove = now; show(); }
+    });
     view.addEventListener('input', () => { if (this.uiOn) show(); });
 
     $('#btn-back').addEventListener('click', () => this.goSetup());
@@ -1394,13 +1518,19 @@ const app = {
     });
     $('#btn-help').addEventListener('click', () => this.togglePop('pop-help'));
     $('#btn-fs').addEventListener('click', () => this.toggleFullscreen());
-    document.addEventListener('fullscreenchange', () => {
-      const fs = !!document.fullscreenElement;
-      setIcon($('#btn-fs'), fs ? 'compress' : 'expand'); $('#btn-fs').title = t(fs ? 'player.exitFs' : 'player.fs');
-    });
+    document.addEventListener('fullscreenchange', () => this.syncFsBtn());
 
     document.addEventListener('keydown', e => {
       if ($('#modal').classList.contains('open')) { if (e.key === 'Escape') Codec.close(); return; }
+      if (e.key === 'Escape') {
+        // 순서: 메뉴·목록 닫기 → 전체화면 종료 → 크게 보기 해제 (설정 화면에서도 전체화면 종료)
+        if (!this.playing) { if (Fs.active) Fs.set(false); return; }
+        if ($$('.pop.open').length) this.closePops();
+        else if ($('#drawer').classList.contains('open')) this.toggleDrawer(false);
+        else if (Fs.active) Fs.set(false);
+        else if (this.maxed !== null) this.setMax(null);
+        return;
+      }
       if (!this.playing || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input, select')) return;
       const k = e.key, kl = k.toLowerCase();
       if (k === ' ') { e.preventDefault(); this.setPausedAll(!this.pausedAll); }
@@ -1417,11 +1547,7 @@ const app = {
       else if (kl === 'l') { show(); this.togglePop('pop-layout'); }
       else if (k === '?' || k === '/') { show(); this.togglePop('pop-help'); }
       else if (/^[1-6]$/.test(k)) { const i = +k - 1; if (i < this.screenCount) this.setMax(this.maxed === i ? null : i); }
-      else if (k === 'Escape') {
-        if ($$('.pop.open').length) this.closePops();
-        else if ($('#drawer').classList.contains('open')) this.toggleDrawer(false);
-        else if (this.maxed !== null) this.setMax(null);
-      }
+      else if (k === ',' || k === '.') { this.visible().forEach(c => c.stepFrame(k === ',' ? -1 : 1)); this.syncPausedFromScreens(); show(); }
     });
 
     let src = null;
@@ -1499,7 +1625,22 @@ const app = {
   },
   syncPlayAllBtn() { const b = $('#btn-playall'); setIcon(b, this.pausedAll ? 'play' : 'pause'); b.title = t(this.pausedAll ? 'player.playAll' : 'player.pauseAll'); },
   restartAll() { this.visible().forEach(c => c.restart()); if (this.bgm.list.length) this.bgm.play(0); this.toast(t('toast.restart')); },
-  setRate(r) { this.rate = r; $('#speed').value = String(r); this.controllers.forEach(c => c.applyRate()); this.toast(t('toast.speed', { x: r })); },
+  // 전체 배속: 화면별로 바꾼 배속도 모두 이 값으로 맞춤
+  setRate(r) { this.rate = r; $('#speed').value = String(r); this.controllers.forEach(c => { c.rate = null; c.applyRate(); }); this.toast(t('toast.speed', { x: r })); },
+  onScreenClick(cell) {
+    const c = cell && this.controllers.find(x => x.cell === cell);
+    if (!c || !c.list.length) { this.showUi(); return; }
+    c.setPaused(!c.paused); c.flash(c.paused ? 'pause' : 'play');
+    this.syncPausedFromScreens();
+  },
+  // 화면을 하나씩 멈춰 모든 화면이 멈추면 '모두 일시정지' 상태로 보고 배경음악도 함께 멈춤
+  syncPausedFromScreens() {
+    const act = this.visible().filter(c => c.list.length);
+    const all = act.length > 0 && act.every(c => c.paused);
+    if (all === this.pausedAll) return;
+    this.pausedAll = all; this.bgm.setPaused(all); this.syncPlayAllBtn();
+  },
+  syncFsBtn() { const fs = Fs.active, b = $('#btn-fs'); setIcon(b, fs ? 'compress' : 'expand'); b.title = t(fs ? 'player.exitFs' : 'player.fs'); },
   setSolo(i) { this.solo = i; this.controllers.forEach(c => c.syncAudio()); this.toast(i === null ? t('toast.soloOff') : t('toast.solo', { n: i + 1 })); },
   setMax(i, silent = false) {
     this.maxed = i;
@@ -1514,10 +1655,7 @@ const app = {
     setIcon(btn, off ? 'vol-off' : 'vol-high'); btn.classList.toggle('is-muted', off);
     $('#master-vol').value = this.masterMuted ? 0 : Math.round(this.masterVolume * 100);
   },
-  toggleFullscreen() {
-    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
-    else document.exitFullscreen().catch(() => {});
-  }
+  toggleFullscreen() { Fs.toggle(); }
 };
 
 app.init();
